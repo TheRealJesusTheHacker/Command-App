@@ -38,6 +38,11 @@ private interface KVBackend {
     fun put(key: String, value: String)
     fun remove(key: String)
     fun clear()
+    /** Stored key names, where the backend can enumerate them
+     *  (the encrypted-file backend can; Secret Service cannot
+     *  through the simple password API, so it returns empty and
+     *  DesktopStore tracks its pref keys in an index instead). */
+    fun keys(): Set<String> = emptySet()
 }
 
 /** libsecret-1 direct mapping (only the password calls we use). */
@@ -197,6 +202,8 @@ private class EncryptedFileBackend(
         }
     }
 
+    override fun keys(): Set<String> = loadMap().keys.toSet()
+
     override fun get(key: String): String? = loadMap()[key]
 
     override fun put(key: String, value: String) {
@@ -296,6 +303,8 @@ class DesktopStore {
         private const val KEY_PIN_SALT = "pin_salt"
         private const val KEY_DEVICE_TOKEN = "device_token"
         private const val KEY_DISPLAY_NAME = "display_name"
+        private const val KEY_SESSION_EXPIRES_AT = "session_expires_at"
+        private const val KEY_PREF_INDEX = "pref_index"
 
         /** Process-wide posture flag for the About label: true
          *  when an OS key store (DPAPI / Secret Service) protects
@@ -323,14 +332,64 @@ class DesktopStore {
         }
     }
 
-    /** Generic string slot — preferences and the session. */
+    /** Generic string slot — preferences and the session. Pref
+     *  keys are tracked in an index so sign-out can clear every
+     *  pref:* key even on backends that cannot enumerate keys. */
     fun pref(key: String): String? = backend.get("pref:$key")
-    fun setPref(key: String, value: String) = backend.put("pref:$key", value)
-    fun removePref(key: String) = backend.remove("pref:$key")
+
+    fun setPref(key: String, value: String) {
+        backend.put("pref:$key", value)
+        val index = prefIndex()
+        if (key !in index) {
+            backend.put(KEY_PREF_INDEX, (index + key).joinToString("\n"))
+        }
+    }
+
+    fun removePref(key: String) {
+        backend.remove("pref:$key")
+        val index = prefIndex() - key
+        if (index.isEmpty()) backend.remove(KEY_PREF_INDEX)
+        else backend.put(KEY_PREF_INDEX, index.joinToString("\n"))
+    }
+
+    private fun prefIndex(): Set<String> =
+        backend.get(KEY_PREF_INDEX)?.split("\n")?.filter { it.isNotBlank() }?.toSet()
+            ?: emptySet()
+
+    /** Session expiry (epoch milliseconds, as the server reports
+     *  it in the login / me payloads), stored alongside the token.
+     *  F6 (hunt 2026-11-14): this used to be dropped entirely, so
+     *  an expired stored session was still treated as live. */
+    var sessionExpiresAt: Long?
+        get() = backend.get(KEY_SESSION_EXPIRES_AT)?.toLongOrNull()
+        set(value) {
+            if (value == null || value <= 0) backend.remove(KEY_SESSION_EXPIRES_AT)
+            else backend.put(KEY_SESSION_EXPIRES_AT, value.toString())
+        }
 
     var deviceToken: String?
-        get() = backend.get(KEY_DEVICE_TOKEN)?.takeIf { it.isNotBlank() }
-        set(value) { if (value.isNullOrBlank()) backend.remove(KEY_DEVICE_TOKEN) else backend.put(KEY_DEVICE_TOKEN, value) }
+        get() {
+            val token = backend.get(KEY_DEVICE_TOKEN)?.takeIf { it.isNotBlank() }
+                ?: return null
+            val expiresAt = sessionExpiresAt
+            if (expiresAt != null && expiresAt > 0 &&
+                expiresAt <= System.currentTimeMillis()
+            ) {
+                // Expired stored session = no session.
+                backend.remove(KEY_DEVICE_TOKEN)
+                backend.remove(KEY_SESSION_EXPIRES_AT)
+                return null
+            }
+            return token
+        }
+        set(value) {
+            if (value.isNullOrBlank()) {
+                backend.remove(KEY_DEVICE_TOKEN)
+                backend.remove(KEY_SESSION_EXPIRES_AT)
+            } else {
+                backend.put(KEY_DEVICE_TOKEN, value)
+            }
+        }
 
     var displayName: String?
         get() = backend.get(KEY_DISPLAY_NAME)
@@ -339,8 +398,26 @@ class DesktopStore {
     val isSignedIn: Boolean get() = !deviceToken.isNullOrBlank()
 
     fun clearAll() {
-        for (k in listOf(KEY_DEVICE_TOKEN, KEY_DISPLAY_NAME, KEY_PIN_HASH, KEY_PIN_SALT)) backend.remove(k)
+        // F6: sign-out clears EVERY pref:* key — enumerated from
+        // the backend where possible, plus the tracked index,
+        // plus the keys in use before the index existed.
+        val prefKeys = mutableSetOf<String>()
+        prefKeys += backend.keys().filter { it.startsWith("pref:") }
+            .map { it.removePrefix("pref:") }
+        prefKeys += prefIndex()
+        prefKeys += "push_since"
+        for (k in prefKeys) backend.remove("pref:$k")
+        for (k in listOf(
+            KEY_DEVICE_TOKEN, KEY_DISPLAY_NAME, KEY_PIN_HASH, KEY_PIN_SALT,
+            KEY_SESSION_EXPIRES_AT, KEY_PREF_INDEX,
+        )) backend.remove(k)
         backend.clear()
+        // The encrypted-file fallback leaves its key file behind
+        // when only the data file is deleted — an orphaned
+        // store.key must not survive sign-out. (No such file
+        // exists under DPAPI / Secret Service; delete is a no-op.)
+        runCatching { File(configDir(), "store.key").delete() }
+        runCatching { File(configDir(), "store.enc.tmp").delete() }
     }
 
     fun hasPin(): Boolean = backend.get(KEY_PIN_HASH) != null && backend.get(KEY_PIN_SALT) != null

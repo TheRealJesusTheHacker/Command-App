@@ -36,6 +36,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import java.io.File
+import java.io.IOException
+import java.net.ProtocolException
+import java.net.SocketException
+import java.net.UnknownHostException
+import javax.net.ssl.SSLException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
@@ -58,7 +63,6 @@ import net.sentinelsafeguard.app.data.api.invoices
 import net.sentinelsafeguard.app.data.api.liveFlights
 import net.sentinelsafeguard.app.data.api.liveGeoData
 import net.sentinelsafeguard.app.data.api.liveThreatData
-import net.sentinelsafeguard.app.data.api.moneyDesk
 import net.sentinelsafeguard.app.data.api.osintCreateSearch
 import net.sentinelsafeguard.app.data.api.osintDetect
 import net.sentinelsafeguard.app.data.api.osintWorkspace
@@ -117,8 +121,22 @@ class Session(val store: DesktopStore) {
 
 fun errText(e: Throwable): String = when (e) {
     is SignedOutException -> "Your sign-in has ended. Please sign in again."
+    // Server-sent messages are user-facing by design — keep as-is.
     is ApiException -> e.message
-    else -> e.message ?: "Something went wrong. Please try again."
+    // F2 (hunt 2026-11-14): transport failures get plain language,
+    // never raw exception text (SSL details, proxy wording, DNS
+    // strings all leaked through e.message before this mapping).
+    is SSLException ->
+        "There was a problem making a secure connection. Please try again."
+    is UnknownHostException ->
+        "Could not reach the server. Check your internet connection and try again."
+    is ProtocolException ->
+        "There was a problem connecting to the server. Please try again."
+    is SocketException ->
+        "There was a problem connecting to the server. Check your connection and try again."
+    is IOException ->
+        "There was a problem connecting to the server. Check your connection and try again."
+    else -> "Something went wrong. Please try again."
 }
 
 @Composable
@@ -132,7 +150,15 @@ fun DesktopApp(store: DesktopStore) {
         if (!token.isNullOrBlank()) {
             session.api.deviceToken = token
             session.api.onSignedOut = { session.signOutLocal() }
-            runCatching { session.me = session.api.me() }
+            runCatching { session.api.me() }
+                .onSuccess { m ->
+                    session.me = m
+                    // F6: persist the session expiry the server
+                    // reports for this device so later launches can
+                    // honor it (see DesktopStore.deviceToken).
+                    m.device?.expiresAt?.takeIf { it > 0 }
+                        ?.let { session.store.sessionExpiresAt = it }
+                }
                 .onFailure { if (it is SignedOutException) session.signOutLocal() }
         }
     }
@@ -274,7 +300,12 @@ fun SignIn(session: Session, onDone: () -> Unit) {
                 session.store.displayName = result.displayName ?: name
                 session.api.onSignedOut = { session.signOutLocal() }
                 scope.launch {
-                    runCatching { session.me = session.api.me() }
+                    runCatching { session.api.me() }
+                        .onSuccess { m ->
+                            session.me = m
+                            m.device?.expiresAt?.takeIf { it > 0 }
+                                ?.let { session.store.sessionExpiresAt = it }
+                        }
                         .onFailure { error = errText(it) }
                 }
                 onDone()
@@ -472,7 +503,14 @@ fun WysStandalone(session: Session) {
                                     is Wave161Logic.WysAudioResult.Ready -> {
                                         state = "Playing briefing audio…"
                                         playing = true
-                                        Mp3Player.play(r.bytes) { playing = false; state = "Finished." }
+                                        Mp3Player.play(r.bytes) { success ->
+                                            playing = false
+                                            state = if (success) {
+                                                "Finished."
+                                            } else {
+                                                "Playback failed. The briefing audio could not be played on this computer."
+                                            }
+                                        }
                                     }
                                     Wave161Logic.WysAudioResult.NotGenerated ->
                                         state = "No briefing audio has been generated yet."
@@ -503,22 +541,35 @@ fun WysListen(session: Session, audio: Wave161Logic.WysAudio) {
 object Mp3Player {
     private var thread: Thread? = null
     @Volatile private var player: javazoom.jl.player.Player? = null
+    // Generation guard: stop() bumps this so a user-stopped play
+    // does not report an end state over the "Stopped." message.
+    @Volatile private var generation: Int = 0
 
-    fun play(bytes: ByteArray, onEnd: () -> Unit) {
+    /** Plays [bytes]; [onEnd] receives true only when playback
+     *  actually completed, false when it failed (F5, hunt
+     *  2026-11-14 — failures used to be swallowed and reported
+     *  as "Finished."). A user stop suppresses the callback. */
+    fun play(bytes: ByteArray, onEnd: (Boolean) -> Unit) {
         stop()
+        val gen = generation
         thread = Thread {
+            var success = false
             try {
+                require(bytes.isNotEmpty()) { "Empty audio payload." }
                 val p = javazoom.jl.player.Player(java.io.ByteArrayInputStream(bytes))
                 player = p
                 p.play()
-            } catch (ignored: Exception) {
+                success = true
+            } catch (e: Exception) {
+                success = false
             } finally {
-                onEnd()
+                if (gen == generation) onEnd(success)
             }
         }.also { it.isDaemon = true; it.start() }
     }
 
     fun stop() {
+        generation++
         runCatching { player?.close() }
         player = null
     }
@@ -815,7 +866,9 @@ fun MoneyScreen(session: Session) {
         scope.launch {
             runCatching { session.api.invoices() }.onSuccess { invoices = it; error = null }
                 .onFailure { error = errText(it) }
-            runCatching { session.api.moneyDesk() }
+            // F4 (hunt 2026-11-14): the moneyDesk() call that used
+            // to ride along here discarded its result — a dead
+            // authenticated call on every visit. Removed.
         }
     }
     LaunchedEffect(Unit) { load() }
@@ -837,8 +890,11 @@ fun MoneyScreen(session: Session) {
                                 fontWeight = FontWeight.Bold,
                             )
                             Text(
+                                // F4: keep the cents — same dollars.cents
+                                // formatting the Today screen uses; the
+                                // old integer division dropped them.
                                 "${Phase3Logic.str(inv, "status")} · ${Phase3Logic.str(inv, "clientName")} · " +
-                                    "total ${(Phase3Logic.long(inv, "totalCents") ?: 0) / 100} USD",
+                                    "total ${(Phase3Logic.long(inv, "totalCents") ?: 0) / 100}.${((Phase3Logic.long(inv, "totalCents") ?: 0) % 100).toString().padStart(2, '0')} USD",
                             )
                         }
                     }
@@ -861,6 +917,21 @@ fun OsintScreen(session: Session) {
     var purpose by remember { mutableStateOf("") }
     var result by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    // F3 (hunt 2026-11-14): the type the detect call reports for
+    // the CURRENT value — "Run search" must send this, not a
+    // hardcoded "domain".
+    var detectedType by remember { mutableStateOf<String?>(null) }
+    var detectedFor by remember { mutableStateOf<String?>(null) }
+    fun extractDetectedType(det: JsonObject): String? {
+        for (key in listOf("type", "detectedType", "detected_type")) {
+            val t = Phase3Logic.str(det, key)
+            if (t.isNotBlank()) return t
+        }
+        val candidates = Phase3Logic.arrRaw(det, "candidates")
+            .mapNotNull { (it as? kotlinx.serialization.json.JsonPrimitive)?.content }
+            .filter { it.isNotBlank() }
+        return candidates.firstOrNull()
+    }
     LaunchedEffect(Unit) {
         runCatching { session.api.osintWorkspace() }.onSuccess { workspace = it }
             .onFailure { error = errText(it) }
@@ -890,20 +961,41 @@ fun OsintScreen(session: Session) {
             Text("Tool types from the workspace: ${types.size}", style = MaterialTheme.typography.bodySmall)
         }
         Spacer(Modifier.height(10.dp))
-        OutlinedTextField(value, { value = it }, label = { Text("Identifier (email, domain, username, IP…)") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(value, { value = it; detectedType = null; detectedFor = null }, label = { Text("Identifier (email, domain, username, IP…)") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(purpose, { purpose = it }, label = { Text("Purpose note (required by the server)") }, modifier = Modifier.fillMaxWidth())
+        if (detectedType != null && detectedFor == value.trim()) {
+            Text("Detected type: $detectedType", style = MaterialTheme.typography.bodySmall)
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(enabled = value.isNotBlank(), onClick = {
                 scope.launch {
                     runCatching { session.api.osintDetect(value.trim()) }
-                        .onSuccess { result = jsonPreview(it) }
+                        .onSuccess {
+                            detectedType = extractDetectedType(it)
+                            detectedFor = value.trim()
+                            result = jsonPreview(it)
+                        }
                         .onFailure { result = errText(it) }
                 }
             }) { Text("Detect type") }
             Button(enabled = value.isNotBlank() && purpose.isNotBlank(), onClick = {
                 scope.launch {
+                    // Use the detected type for this exact value;
+                    // detect first when it has not been run (or the
+                    // value changed since it ran). "domain" remains
+                    // only as the last-resort fallback when the
+                    // server reports no type at all.
+                    var typeToSend = detectedType?.takeIf { detectedFor == value.trim() }
+                    if (typeToSend == null) {
+                        runCatching { session.api.osintDetect(value.trim()) }
+                            .onSuccess {
+                                typeToSend = extractDetectedType(it)
+                                detectedType = typeToSend
+                                detectedFor = value.trim()
+                            }
+                    }
                     val body = buildJsonObject {
-                        put("type", "domain")
+                        put("type", typeToSend ?: "domain")
                         put("value", value.trim())
                         put("purpose", purpose.trim())
                     }
@@ -1153,7 +1245,7 @@ fun SettingsScreen(session: Session, store: DesktopStore) {
 fun AboutScreen(store: DesktopStore) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionTitle("About")
-        Text("Command App — Desktop edition 1.0.0", fontWeight = FontWeight.Bold)
+        Text("Command App — Desktop edition 1.0.1", fontWeight = FontWeight.Bold)
         Text("Sentinel Safeguard LLC. The desktop client of Sentinel Command, speaking to the same production host and the same /api/app/* device-token API as the phone app.")
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

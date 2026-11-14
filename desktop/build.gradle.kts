@@ -8,7 +8,7 @@ plugins {
 }
 
 // ---------------------------------------------------------------------------
-// Command App Desktop 1.0.0 — Compose Multiplatform port (desktop
+// Command App Desktop 1.0.1 — Compose Multiplatform port (desktop
 // port #3, 2026-11-13), following the Academy/Mail proven pattern:
 // a standalone build compiling SHARED sources directly from
 // ../app/src/main/java. For Command the shared layer is the whole
@@ -111,7 +111,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Deb, TargetFormat.Exe)
             packageName = "command-app"
-            packageVersion = "1.0.0"
+            packageVersion = "1.0.1"
             description = "Command App — desktop client for Sentinel Command, from Sentinel Safeguard"
             vendor = "Sentinel Safeguard LLC"
             linux {

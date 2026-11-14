@@ -1,9 +1,12 @@
 package net.sentinelsafeguard.app.desktop
 
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.window.Window
@@ -29,7 +32,18 @@ private fun sentinelColors(): ColorScheme = darkColorScheme(
 
 @Composable
 fun CommandDesktopTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = sentinelColors(), content = content)
+    MaterialTheme(colorScheme = sentinelColors()) {
+        // F1 (hunt 2026-11-14): paint the scheme background at the
+        // root. Without this Surface the window kept the default
+        // white background and the dark theme's light text (and the
+        // sign-in passphrase dots) rendered pale-on-white.
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.background,
+            contentColor = MaterialTheme.colorScheme.onBackground,
+            content = content,
+        )
+    }
 }
 
 fun main() = application {
