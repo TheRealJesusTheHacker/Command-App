@@ -1,0 +1,56 @@
+name: Desktop Release 1.0.0
+
+# Publishes the Desktop 1.0.0 packages to a GitHub Release.
+# Downloads the verified packages from sentinelsafeguard.net, checks their
+# SHA-256 in the runner (the run fails on any mismatch), then creates the
+# desktop-v1.0.0 release if it does not exist yet and uploads both assets.
+# Uses only the built-in GITHUB_TOKEN. Contains no secrets.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  desktop-release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: desktop-v1.0.0
+    steps:
+      - name: Download desktop packages
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cd dist
+          curl -fL --retry 3 -O "https://sentinelsafeguard.net/static/downloads/Command-App-Desktop-1.0.0.deb"
+          curl -fL --retry 3 -O "https://sentinelsafeguard.net/static/downloads/Command-App-Desktop-1.0.0.exe"
+      - name: Verify SHA-256
+        run: |
+          set -euo pipefail
+          cd dist
+          cat > SHA256SUMS <<'SUMS_EOF'
+          bea012bfbc485d3aadd4594a20c29c0a9061f9453a14c8415cdcfeb58a044ed1  Command-App-Desktop-1.0.0.deb
+          664318428ccc83190649469dfbe01a7d77284f310978aa8535d91236a143ad53  Command-App-Desktop-1.0.0.exe
+          SUMS_EOF
+          sha256sum -c SHA256SUMS
+      - name: Write release notes
+        run: |
+          cat > release-notes.md <<'NOTES_EOF'
+          Desktop edition 1.0.0 of Command App for Windows and Linux.
+
+          Assets:
+          - Command-App-Desktop-1.0.0.deb - Linux package (.deb), 91,580,888 bytes, SHA-256 bea012bfbc485d3aadd4594a20c29c0a9061f9453a14c8415cdcfeb58a044ed1
+          - Command-App-Desktop-1.0.0.exe - Windows installer (.exe), 48,581,632 bytes, SHA-256 664318428ccc83190649469dfbe01a7d77284f310978aa8535d91236a143ad53
+
+          These packages are the desktop editions of Command App. The Android app is distributed separately.
+          NOTES_EOF
+      - name: Create release or upload assets
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber dist/Command-App-Desktop-1.0.0.deb dist/Command-App-Desktop-1.0.0.exe
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "Command App Desktop 1.0.0" --notes-file release-notes.md dist/Command-App-Desktop-1.0.0.deb dist/Command-App-Desktop-1.0.0.exe
+          fi
