@@ -1,4 +1,173 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Command App</string>
+
+    <!-- Command Social (1.7.7): every string the Social surfaces
+         render lives here, resource-backed from birth so the
+         full-Spanish pass picks the section up cleanly. Server
+         copy (refusals, hints, notification title/body) is NOT
+         duplicated here — it renders as served. -->
+    <string name="social_title">The Board</string>
+    <string name="social_subtitle">Board posts, groups and direct messages for the whole workspace.</string>
+    <string name="social_tab_board">Board</string>
+    <string name="social_tab_groups">Groups</string>
+    <string name="social_tab_messages">Messages</string>
+    <string name="social_tab_reports">Reports</string>
+    <string name="social_notifications">Notifications</string>
+    <string name="social_notif_settings_button">Notification settings</string>
+    <string name="social_loading">Loading…</string>
+    <string name="social_team_chip">Team</string>
+    <string name="social_cancel">Cancel</string>
+
+    <string name="social_new_post">New post</string>
+    <string name="social_post_title_hint">Title</string>
+    <string name="social_post_body_hint">Write your post…</string>
+    <string name="social_post_action">Post</string>
+    <string name="social_reply_hint">Write a reply…</string>
+    <string name="social_reply_action">Reply</string>
+    <string name="social_board_empty">No posts yet — start the conversation.</string>
+    <string name="social_board_load_failed">The Board could not be loaded. Check your connection and try again.</string>
+    <string name="social_pinned">Pinned</string>
+    <string name="social_locked">Locked</string>
+    <string name="social_hidden">Hidden</string>
+    <string name="social_removed_by_moderation">Removed by moderation.</string>
+    <string name="social_deleted">Deleted.</string>
+    <string name="social_locked_note">This post is locked — replies are closed.</string>
+    <plurals name="social_reply_count">
+        <item quantity="one">%1$d reply</item>
+        <item quantity="other">%1$d replies</item>
+    </plurals>
+    <string name="social_load_more">Load more</string>
+
+    <string name="social_report">Report</string>
+    <string name="social_delete">Delete</string>
+    <string name="social_pin">Pin</string>
+    <string name="social_unpin">Unpin</string>
+    <string name="social_lock">Lock</string>
+    <string name="social_unlock">Unlock</string>
+    <string name="social_hide">Hide</string>
+    <string name="social_unhide">Unhide</string>
+    <string name="social_report_title">Report</string>
+    <string name="social_report_intro">Tell an admin what is wrong. Your report goes to the moderation queue; for direct messages, the reported messages are attached to the report.</string>
+    <string name="social_report_reason_hint">Reason</string>
+    <string name="social_report_reason_required">Give a reason for the report.</string>
+    <string name="social_report_submit">Send report</string>
+    <string name="social_confirm_delete_post">Delete this post?</string>
+    <string name="social_confirm_delete_reply">Delete this reply?</string>
+    <string name="social_confirm_delete_message">Delete this message?</string>
+
+    <string name="social_dm_privacy">Direct messages are private. Only you and the other person can read them — admins can\'t browse direct messages. If you report a conversation, the reported messages are attached to your report so an admin can review exactly what you reported.</string>
+    <string name="social_your_conversations">Your conversations</string>
+    <string name="social_no_dms">No direct messages yet — start one from the directory below.</string>
+    <string name="social_conversations_load_failed">Your conversations could not be loaded. Check your connection and try again.</string>
+    <string name="social_start_conversation">Start a conversation</string>
+    <string name="social_loading_people">Loading people…</string>
+    <string name="social_no_people">No people found.</string>
+    <string name="social_people_load_failed">The directory could not be loaded. Check your connection and try again.</string>
+    <string name="social_message_button">Message</string>
+    <string name="social_direct_message">Direct message</string>
+    <string name="social_archived">Archived</string>
+    <plurals name="social_unread_count">
+        <item quantity="one">%1$d unread</item>
+        <item quantity="other">%1$d unread</item>
+    </plurals>
+    <string name="social_message_hint">Write a message…</string>
+    <string name="social_send">Send</string>
+    <string name="social_load_earlier">Load earlier messages</string>
+    <string name="social_messages_load_failed">Messages could not be loaded. Check your connection and try again.</string>
+    <string name="social_only_admins_post">Only admins can post in this group.</string>
+    <string name="social_group_archived_note">This group is archived — it\'s read-only.</string>
+    <string name="social_conversation_gone">That conversation isn\'t there.</string>
+
+    <string name="social_my_groups">My groups</string>
+    <string name="social_no_groups">You are not in any groups yet.</string>
+    <string name="social_group_admin">Group admin</string>
+    <string name="social_manage_groups">Manage groups</string>
+    <string name="social_create_group">Create a group</string>
+    <string name="social_group_title_hint">Title</string>
+    <string name="social_group_title_required">Give the group a title.</string>
+    <string name="social_membership_label">Membership</string>
+    <string name="social_membership_explicit">explicit — chosen members</string>
+    <string name="social_membership_auto">auto_employee — all employees</string>
+    <string name="social_post_policy_label">Who can post</string>
+    <string name="social_policy_members">members</string>
+    <string name="social_policy_admins">admins</string>
+    <string name="social_initial_members">Initial members (explicit groups)</string>
+    <string name="social_create_action">Create group</string>
+    <string name="social_groups_load_failed">Groups could not be loaded. Check your connection and try again.</string>
+    <string name="social_no_groups_admin">No groups on file yet.</string>
+    <string name="social_members_count">%1$d member(s)</string>
+    <string name="social_group_meta">%1$s · posts: %2$s · %3$s%4$s</string>
+    <string name="social_rename">Rename</string>
+    <string name="social_rename_group">Rename group</string>
+    <string name="social_archive">Archive</string>
+    <string name="social_unarchive">Unarchive</string>
+    <string name="social_remove_member">Remove</string>
+    <string name="social_confirm_remove_member">Remove this member from the group?</string>
+    <string name="social_exclude">Exclude</string>
+    <string name="social_include">Include</string>
+    <string name="social_add_member">Add %1$s</string>
+    <string name="social_no_members_yet">No members yet.</string>
+    <string name="social_excluded_suffix">(excluded)</string>
+    <string name="social_auto_membership_note">Membership is automatic for employees — use Exclude / Include to adjust individuals.</string>
+    <string name="social_posts_switch">Posts: %1$s — switch</string>
+
+    <string name="social_reports_title">Reports</string>
+    <string name="social_status_open">Open</string>
+    <string name="social_status_escalated">Escalated</string>
+    <string name="social_status_actioned">Actioned</string>
+    <string name="social_status_dismissed">Dismissed</string>
+    <string name="social_no_reports">No reports with this status.</string>
+    <string name="social_reports_load_failed">Reports could not be loaded. Check your connection and try again.</string>
+    <string name="social_reported_by">reported by %1$s · %2$s · %3$s</string>
+    <string name="social_target_line">Target: %1$s — %2$s</string>
+    <string name="social_resolution_line">Resolution: %1$s</string>
+    <string name="social_review">Review</string>
+    <string name="social_dismiss">Dismiss</string>
+    <string name="social_mute_author">Mute author</string>
+    <string name="social_escalate">Escalate</string>
+    <string name="social_review_title">Review — report #%1$d</string>
+    <string name="social_conversation_context">Conversation context</string>
+    <string name="social_no_review_messages">No messages attached to this report.</string>
+    <string name="social_action_dismiss">Dismiss report</string>
+    <string name="social_action_hide">Hide the reported content</string>
+    <string name="social_action_delete">Delete the reported content</string>
+    <string name="social_action_mute">Mute the author</string>
+    <string name="social_action_escalate">Escalate report</string>
+    <string name="social_resolution_hint">Resolution note (optional)</string>
+    <string name="social_mute_hours">Mute hours</string>
+    <string name="social_author_unknown">unknown</string>
+    <string name="social_kind_board_post">Post</string>
+    <string name="social_kind_board_reply">Reply</string>
+    <string name="social_kind_message">Message</string>
+    <string name="social_kind_conversation">Conversation</string>
+    <string name="social_kind_user">Person</string>
+
+    <string name="social_mutes_title">Mutes</string>
+    <string name="social_person_label">Person</string>
+    <string name="social_hours_label">Hours</string>
+    <string name="social_reason_label">Reason</string>
+    <string name="social_mute">Mute</string>
+    <string name="social_unmute">Unmute</string>
+    <string name="social_pick_person_first">Pick a person first.</string>
+
+    <string name="social_dm_exceptions_title">DM exceptions</string>
+    <string name="social_dm_exceptions_intro">An exception lets one client and one employee message each other directly even without a shared group.</string>
+    <string name="social_client_label">Client</string>
+    <string name="social_employee_label">Employee</string>
+    <string name="social_grant_exception">Grant exception</string>
+    <string name="social_pick_pair_first">Pick a client and an employee first.</string>
+    <string name="social_revoke">Revoke</string>
+    <string name="social_confirm_revoke_exception">Revoke this DM exception?</string>
+    <string name="social_no_exceptions">No DM exceptions on file.</string>
+    <string name="social_granted_by">granted by %1$s · %2$s</string>
+    <string name="social_exception_revoked">revoked</string>
+
+    <string name="social_notif_settings_title">Notification settings</string>
+    <string name="social_notif_dm_messages">Direct messages</string>
+    <string name="social_notif_dm_calls">Direct message calls</string>
+    <string name="social_notif_meetings">Meetings</string>
+    <string name="social_notif_board">Board replies and mentions</string>
+    <string name="social_notif_moderation">Reports filed (admins)</string>
+    <string name="social_notif_load_failed">Notification settings could not be loaded. Check your connection and try again.</string>
 </resources>

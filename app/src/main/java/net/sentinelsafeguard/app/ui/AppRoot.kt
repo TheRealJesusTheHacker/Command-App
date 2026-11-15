@@ -391,6 +391,7 @@ private fun AppShell(
     val currentKey = currentRoute.substringBefore("/")
 
     fun titleFor(route: String): String = when {
+        route == "social/prefs" -> "Notification settings"
         route.startsWith("ticket/") || route.startsWith("ticketEdit") -> "Tickets"
         route == "ticketNew" -> "New ticket"
         route.startsWith("client/") || route.startsWith("clientEdit") -> "Clients"
@@ -809,6 +810,14 @@ private fun AppShell(
                     composable("settings") {
                         SettingsScreen(viewModel, onSignedOut = { go(startRoute) })
                     }
+                    // SOCIAL-177: Command Social (The Board) —
+                    // staff shell gets the full section.
+                    composable("social") {
+                        SocialScreen(viewModel, nav, clientScope = false)
+                    }
+                    composable("social/prefs") {
+                        SocialNotificationPrefsScreen(viewModel, nav)
+                    }
                     composable("admin") { AdminConsoleScreen(nav) }
                     composable(
                         "adminsec/{key}",
@@ -1026,7 +1035,11 @@ fun PortalShell(viewModel: AppViewModel) {
                 TopAppBar(
                     title = {
                         Text(
-                            MirrorNav.ALL_VIEWS[currentRoute]?.label ?: "My Profile",
+                            if (currentRoute == "social/prefs") {
+                                "Notification settings"
+                            } else {
+                                MirrorNav.ALL_VIEWS[currentRoute]?.label ?: "My Profile"
+                            },
                         )
                     },
                     navigationIcon = {
@@ -1058,6 +1071,16 @@ fun PortalShell(viewModel: AppViewModel) {
                     composable("portal_knowledge") { PortalKnowledgeScreen(viewModel, nav) }
                     composable("portal_status") { PortalStatusScreen(viewModel, nav) }
                     composable("portal_feedback") { PortalFeedbackScreen(viewModel, nav) }
+                    // SOCIAL-177: the portal Social slice —
+                    // Board + own DMs + people directory only
+                    // (SocialLogic.tabsFor / tabConversations
+                    // enforce the EXACTLY set inside the screen).
+                    composable("social") {
+                        SocialScreen(viewModel, nav, clientScope = true)
+                    }
+                    composable("social/prefs") {
+                        SocialNotificationPrefsScreen(viewModel, nav)
+                    }
                 }
             }
         }

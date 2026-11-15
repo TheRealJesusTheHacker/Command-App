@@ -156,17 +156,21 @@ class ContractPhase9Test {
     // ---- Role shapes: the three drawers ----
 
     @Test
-    fun portalShellIsExactlyTheTwelveWebViewsInOrder() {
+    fun portalShellIsExactlyTheThirteenWebViewsInOrder() {
+        // SOCIAL-177: the web portal gained `social` ("The
+        // Board") in its Messages & Alerts run at production
+        // head 178 — the mirror follows the shell it mirrors.
         assertEquals(
             listOf(
                 "My Profile", "Progress", "History", "Your Documents",
                 "My Files & Packets", "Messages", "Critical Alert",
+                "The Board",
                 "My Sign-offs", "Contracts & Reports", "Knowledge",
                 "Status Board", "Feedback & Referrals",
             ),
             MirrorNav.PORTAL_VIEWS.map { it.label },
         )
-        assertEquals(12, MirrorNav.PORTAL_VIEWS.map { it.key }.distinct().size)
+        assertEquals(13, MirrorNav.PORTAL_VIEWS.map { it.key }.distinct().size)
         assertEquals("portal_profile", MirrorNav.portalLandingKey())
         // No placeholder survives anywhere in the nav structure.
         assertTrue(MirrorNav.PORTAL_VIEWS.all { it.phase == null })
@@ -180,7 +184,9 @@ class ContractPhase9Test {
         val groups = MirrorNav.visibleGroups("STAFF", emptyMap(), taxOnly = false)
         val keys = groups.flatMap { it.views }.map { it.key }
         assertEquals(MirrorNav.STAFF_KEYS, keys.toSet())
-        assertEquals(7, keys.size)
+        // SOCIAL-177: 8 — the web's STAFF_VIEWS carries `social`.
+        assertEquals(8, keys.size)
+        assertTrue("social" in keys)
         // My Schedule is present; the full Schedule view is absent.
         assertTrue("myschedule" in keys)
         assertFalse("schedule" in keys)

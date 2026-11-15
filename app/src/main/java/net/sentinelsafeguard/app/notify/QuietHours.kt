@@ -6,6 +6,9 @@ enum class NotifyCategory {
     TICKETS, SIGN_IN_ALERT,
     // Do All 1.4.0 (Expansion A1): the phone-automation categories.
     CRITICAL, ESTATE_DOWN, MONEY, DIGEST,
+    // SOCIAL-177: Command Social pushes (DMs, Board activity,
+    // moderation reports) — quiet-bound like tickets/money.
+    SOCIAL,
 }
 
 /**
@@ -25,7 +28,8 @@ object QuietHours {
         NotifyCategory.ESTATE_DOWN -> true
         NotifyCategory.TICKETS,
         NotifyCategory.MONEY,
-        NotifyCategory.DIGEST -> false
+        NotifyCategory.DIGEST,
+        NotifyCategory.SOCIAL -> false
     }
 
     /** Minutes since midnight → true when [minuteOfDay] is inside the window. */

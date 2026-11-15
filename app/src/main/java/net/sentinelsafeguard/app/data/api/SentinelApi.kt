@@ -940,7 +940,13 @@ class SentinelApi(
         val response = call(method, path, body)
         if (response.status !in 200..299) {
             val serverMessage = runCatching {
-                Json.parseToJsonElement(response.body).jsonObject["message"]
+                val obj = Json.parseToJsonElement(response.body).jsonObject
+                // SOCIAL-177: the /api/app/social/* twins answer a
+                // refusal as {"error": "<the server's words>"} (the
+                // twin dispatch's Denied shape) where the older
+                // surfaces use "message". Both are the server's own
+                // plain language by construction; read either.
+                (obj["message"] ?: obj["error"])
                     ?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content }
             }.getOrNull()
             throw ApiException(

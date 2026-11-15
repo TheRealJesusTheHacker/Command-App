@@ -369,8 +369,31 @@ android {
         // YouTube DL did NOT ship server-side (containment) and
         // has NO surface here. versionCode 124 steps over 123
         // so it upgrades in place over 1.7.5.
-        versionCode = 124
-        versionName = "1.7.6"
+        //
+        // 1.7.7 (COMMAND SOCIAL): the native mirror of the web's
+        // Social section (production head 178, migration 0178) —
+        // "The Board" joins the staff drawer (Team & Assets) and
+        // the portal's Messages & Alerts run. Staff sessions get
+        // the full section: Board (posts, replies, pin/lock,
+        // moderator visibility), groups incl. admin management,
+        // DMs, the moderation queue with the §8.3 review door,
+        // mutes and DM exceptions. Portal sessions get EXACTLY
+        // Board + own DMs + the people directory (canDm-gated —
+        // no canDm, no DM control, the server's hint instead).
+        // All rules ride the /api/app/social/* twins and are
+        // enforced server-side; notification payloads render
+        // exactly as delivered (never message content). Meetings
+        // and calls have NOT landed server-side (Phase 3) — no
+        // call/meeting UI exists here; the only trace is the
+        // `meetings` toggle on the notification-prefs screen,
+        // which the prefs contract ships. Every Social string is
+        // resource-backed from birth for the full-Spanish pass.
+        // Social push kinds (social_dm / social_board /
+        // social_report) route to the section on their own
+        // quiet-bound SOCIAL channel. versionCode 125 steps
+        // over 124 so it upgrades in place over 1.7.6.
+        versionCode = 125
+        versionName = "1.7.7"
 
         buildConfigField("String", "API_BASE_URL", "\"https://command.sentinelsafeguard.net\"")
         // The CF Access values are deliberately NOT build config

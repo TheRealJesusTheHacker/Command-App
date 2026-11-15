@@ -71,6 +71,9 @@ object MirrorNav {
                 MirrorView("employees", "Employees"),
                 MirrorView("assets", "Assets"),
                 MirrorView("forms", "Forms"),
+                // SOCIAL-177: The Board — the web shell seats
+                // `social` in this same staff group.
+                MirrorView("social", "The Board"),
             )
         ),
         MirrorGroup(
@@ -168,7 +171,12 @@ object MirrorNav {
      *  My Schedule replaces the full Schedule view for STAFF
      *  (web's STAFF shell carries the caller-scoped payload). */
     val STAFF_KEYS: Set<String> =
-        setOf("dashboard", "cases", "tickets", "assets", "forms", "myschedule", "knowledge")
+        setOf(
+            "dashboard", "cases", "tickets", "assets", "forms", "myschedule", "knowledge",
+            // SOCIAL-177: the web's STAFF_VIEWS carries `social` —
+            // staff-role sessions get the full Social section.
+            "social",
+        )
 
     /** The portal shell (spec §2.1, Phase 9): client-structure
      *  sign-ins get these twelve views in web's names/order —
@@ -183,6 +191,10 @@ object MirrorNav {
         MirrorView("portal_files", "My Files & Packets"),
         MirrorView("portal_messages", "Messages"),
         MirrorView("portal_alert", "Critical Alert"),
+        // SOCIAL-177: the portal's Social surface — Board + own
+        // DMs + the people directory, nothing staff-side. The web
+        // seats it in this same "Messages & Alerts" run.
+        MirrorView("social", "The Board"),
         MirrorView("portal_signoffs", "My Sign-offs"),
         MirrorView("portal_contracts", "Contracts & Reports"),
         MirrorView("portal_knowledge", "Knowledge"),
@@ -391,6 +403,7 @@ fun mirrorViewIcon(key: String): Int = when (key) {
     "sentinelnews" -> R.drawable.ic_nav_sentinelnews
     "newsdesk" -> R.drawable.ic_nav_newsdesk
     "reviews" -> R.drawable.ic_nav_reviews
+    "social" -> R.drawable.ic_nav_social
     "law" -> R.drawable.ic_nav_law
     "knowledge" -> R.drawable.ic_nav_knowledge
     "archive" -> R.drawable.ic_nav_archive
@@ -479,6 +492,7 @@ object MirrorCopy {
         "sentinelnews" to "What the public sees on the Sentinel News page — published items only, newest first. Drafts are worked on the News Desk tab.",
         "newsdesk" to "The desk behind Sentinel News on the public site — drafts live here, automation-filed stories arrive already published, and anything live can be unpublished with a tap.",
         "reviews" to "Client reviews submitted through one-time review-request links. A review appears on the public website only when you publish it here — pending and hidden reviews are never exported.",
+        "social" to "Board posts, groups and direct messages for the whole workspace.",
         "b3money" to "Build quotes from the price book, convert unbilled work to draft invoices, review purchase drafts, and work the payment board. Automations create DRAFTS only — nothing is sent or ordered.",
         "b4etax" to "The tax-year pack (invoices, expenses, mileage, payments, summary PDF) and Firm Pulse profit rollups. Figures are computed live from Command records, America/Chicago.",
         "b3ops" to "Subcontractor assignments, one-time secrets, client one-pagers, portal tips and the review showcase.",

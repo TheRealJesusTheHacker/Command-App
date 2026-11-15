@@ -21,6 +21,8 @@ object Notifier {
     const val CHANNEL_ESTATE = "estate_alerts"
     const val CHANNEL_MONEY = "money_updates"
     const val CHANNEL_DIGEST = "digests"
+    // SOCIAL-177: Command Social (DMs, Board activity, reports).
+    const val CHANNEL_SOCIAL = "social_updates"
 
     /** Intent extras a deep-link notification tap carries into
      *  MainActivity: the resolved in-app route and the raw record
@@ -57,6 +59,10 @@ object Notifier {
             NotificationChannel(CHANNEL_DIGEST, "Digests", NotificationManager.IMPORTANCE_DEFAULT)
                 .apply { description = "Your morning brief and shift digests." }
         )
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_SOCIAL, "Social", NotificationManager.IMPORTANCE_DEFAULT)
+                .apply { description = "Direct messages, Board replies and moderation reports in Command Social." }
+        )
     }
 
     private fun channelAndBaseId(category: NotifyCategory): Pair<String, Int> = when (category) {
@@ -66,6 +72,7 @@ object Notifier {
         NotifyCategory.ESTATE_DOWN -> CHANNEL_ESTATE to 1005
         NotifyCategory.MONEY -> CHANNEL_MONEY to 1006
         NotifyCategory.DIGEST -> CHANNEL_DIGEST to 1007
+        NotifyCategory.SOCIAL -> CHANNEL_SOCIAL to 1008
     }
 
     fun notify(context: Context, category: NotifyCategory, title: String, body: String) {
@@ -183,6 +190,12 @@ object NotifyRouting {
             Target(NotifyCategory.TICKETS, detailOrSection(refId, "client/", "clients"))
         "digest", "platform_digest", "morning_brief", "shift_digest" ->
             Target(NotifyCategory.DIGEST, "today")
+        // SOCIAL-177: Command Social pushes land on The Board.
+        // Payloads carry sender + context only, never message
+        // content (§17.2) — the section is the destination; the
+        // thread itself is one tap inside it.
+        "social_dm", "social_board", "social_report", "social" ->
+            Target(NotifyCategory.SOCIAL, "social")
         else -> Target(NotifyCategory.TICKETS, "today")
     }
 }

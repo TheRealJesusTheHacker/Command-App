@@ -100,6 +100,12 @@ object PushLogic {
             NotifyCategory.ESTATE_DOWN -> settings.notifyCritical
             NotifyCategory.MONEY -> true
             NotifyCategory.DIGEST -> true
+            // SOCIAL-177: social pushes are gated by the user's
+            // own Social notification prefs server-side (the
+            // /api/app/social/notification-prefs categories) —
+            // there is no second device toggle to disagree with
+            // them; quiet hours still gate inside shouldNotify.
+            NotifyCategory.SOCIAL -> true
         }
 
     private fun JsonObject.stringField(vararg names: String): String? {
