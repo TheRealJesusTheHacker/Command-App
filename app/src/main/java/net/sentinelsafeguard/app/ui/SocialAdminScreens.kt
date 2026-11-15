@@ -93,7 +93,7 @@ internal fun SocialGroupsTab(
         return
     }
     val groups = SocialLogic.tabConversations(
-        conversations, SocialLogic.Tab.GROUPS, clientScope = false,
+        conversations, SocialLogic.Tab.GROUPS,
     )
     LazyColumn(Modifier.fillMaxSize()) {
         item {

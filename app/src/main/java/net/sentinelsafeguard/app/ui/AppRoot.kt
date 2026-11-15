@@ -1072,9 +1072,12 @@ fun PortalShell(viewModel: AppViewModel) {
                     composable("portal_status") { PortalStatusScreen(viewModel, nav) }
                     composable("portal_feedback") { PortalFeedbackScreen(viewModel, nav) }
                     // SOCIAL-177: the portal Social slice —
-                    // Board + own DMs + people directory only
-                    // (SocialLogic.tabsFor / tabConversations
-                    // enforce the EXACTLY set inside the screen).
+                    // Board + Messages + people directory only
+                    // (SocialLogic.tabsFor enforces the EXACTLY
+                    // tab set inside the screen; Messages lists
+                    // the twin's conversations as returned —
+                    // own DMs + member group rooms, per the
+                    // 2026-11-15 mirror ruling).
                     composable("social") {
                         SocialScreen(viewModel, nav, clientScope = true)
                     }

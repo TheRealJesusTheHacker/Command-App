@@ -19,9 +19,12 @@ import org.junit.Test
  * SOCIAL-177 pins for the Command Social mirror's pure logic:
  * the server serializers parse field-for-field, and the role
  * surfaces follow the hard law — staff get the full section,
- * portal (client) sessions get EXACTLY Board + own DMs + the
- * people directory, and no affordance renders that the server
- * would refuse (canDm, moderator visibility, composer blocks).
+ * portal (client) sessions get EXACTLY Board + Messages + the
+ * people directory (Messages lists the twin's conversations as
+ * returned: own DMs + member group rooms — membership is the
+ * boundary, per the 2026-11-15 mirror ruling), and no
+ * affordance renders that the server would refuse (canDm,
+ * moderator visibility, composer blocks).
  * Fixtures mirror the production serializers (_social_person /
  * _social_post / _social_conversation / _social_report) as
  * captured in the COMMAND-SOCIAL-2026-11-15 build record.
@@ -166,28 +169,31 @@ class SocialLogicTest {
     }
 
     @Test
-    fun portalMessagesListShowsOwnDmsOnly() {
+    fun portalMessagesListShowsOwnDmsAndMemberGroups() {
+        // Mirror ruling (Live, 2026-11-15), replacing 1.7.7's
+        // portalMessagesListShowsOwnDmsOnly: member clients see
+        // their own groups on both surfaces. The conversations
+        // twin returns only what the session may see — membership
+        // is the boundary — so Messages lists the payload as
+        // returned, with NO app-side filter by kind, and member
+        // group unread counts in the badge like any other row.
         val dm = conv("""{"id":21,"kind":"dm","title":"","counterpart":$clientJson,"lastMessage":null,"lastMessageAt":0,"unreadCount":1,"archived":false,"postPolicy":"members","membershipMode":"explicit"}""")
         val group = conv("""{"id":22,"kind":"group","title":"Room","counterpart":null,"lastMessage":null,"lastMessageAt":0,"unreadCount":4,"archived":false,"postPolicy":"members","membershipMode":"explicit"}""")
         val both = listOf(dm, group)
         assertEquals(
-            listOf(21),
-            SocialLogic.tabConversations(both, SocialLogic.Tab.MESSAGES, clientScope = true)
-                .map { it.id },
-        )
-        assertEquals(
             listOf(21, 22),
-            SocialLogic.tabConversations(both, SocialLogic.Tab.MESSAGES, clientScope = false)
+            SocialLogic.tabConversations(both, SocialLogic.Tab.MESSAGES)
                 .map { it.id },
         )
         assertEquals(
             listOf(22),
-            SocialLogic.tabConversations(both, SocialLogic.Tab.GROUPS, clientScope = false)
+            SocialLogic.tabConversations(both, SocialLogic.Tab.GROUPS)
                 .map { it.id },
         )
-        // The portal badge never counts rooms the client can't see.
-        assertEquals(1, SocialLogic.unreadTotal(both, clientScope = true))
-        assertEquals(5, SocialLogic.unreadTotal(both, clientScope = false))
+        // The badge counts every listed conversation — the
+        // member group's 4 unread included (1.7.7's DM-only
+        // portal count of 1 is superseded by the same ruling).
+        assertEquals(5, SocialLogic.unreadTotal(both))
     }
 
     @Test

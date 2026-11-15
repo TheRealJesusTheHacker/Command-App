@@ -392,8 +392,28 @@ android {
         // social_report) route to the section on their own
         // quiet-bound SOCIAL channel. versionCode 125 steps
         // over 124 so it upgrades in place over 1.7.6.
-        versionCode = 125
-        versionName = "1.7.7"
+        //
+        // 1.7.8 (SOCIAL CONFORM): portal Messages conforms to
+        // the mirror ruling (Live, 2026-11-15) — member clients
+        // see their own groups on BOTH surfaces. 1.7.7 filtered
+        // client group rooms out of the portal Messages list
+        // app-side; the ruling supersedes: the one-client-per-
+        // group invariant caps membership, it does not bar
+        // clients, and the conversations twin already returns
+        // only what the session may see — membership IS the
+        // boundary. The filter is out: portal Messages lists
+        // own DMs + member group rooms, member-group unread
+        // counts in the badge, group threads honor the same
+        // payload states as the staff build (post policy,
+        // archived read-only notes, payload-only affordances —
+        // a client never gets moderation controls), and a
+        // portal group thread reads as the named room with its
+        // members. NO Groups tab, no group management, no
+        // Reports for portal; the staff shell is unchanged.
+        // versionCode 126 steps over 125 so it upgrades in
+        // place over 1.7.7.
+        versionCode = 126
+        versionName = "1.7.8"
 
         buildConfigField("String", "API_BASE_URL", "\"https://command.sentinelsafeguard.net\"")
         // The CF Access values are deliberately NOT build config

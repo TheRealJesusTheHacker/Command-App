@@ -357,27 +357,26 @@ object SocialLogic {
             }
         }
 
-    /** The conversations a tab lists. Portal Messages shows the
-     *  client's own DMs only — client group rooms are not part
-     *  of the portal's EXACTLY set (Board + own DMs + people). */
+    /** The conversations a tab lists. Messages lists exactly
+     *  what the conversations twin returned — the twin returns
+     *  only the conversations the session may see, so membership
+     *  IS the boundary and the app never re-filters by kind
+     *  (mirror ruling, Live 2026-11-15: member clients see their
+     *  own groups on both surfaces; 1.7.7's app-side DM-only
+     *  portal filter overreached and is superseded). */
     fun tabConversations(
         conversations: List<SocialConversation>,
         tab: Tab,
-        clientScope: Boolean,
     ): List<SocialConversation> = when (tab) {
         Tab.GROUPS -> conversations.filter { it.kind == "group" }
-        Tab.MESSAGES ->
-            if (clientScope) conversations.filter { it.kind == "dm" }
-            else conversations
+        Tab.MESSAGES -> conversations
         else -> emptyList()
     }
 
-    /** The unread badge on the Messages tab: portal sessions
-     *  count only their own DMs (the rooms they never see). */
-    fun unreadTotal(conversations: List<SocialConversation>, clientScope: Boolean): Int =
-        conversations
-            .filter { !clientScope || it.kind == "dm" }
-            .sumOf { it.unreadCount }
+    /** The unread badge on the Messages tab: every listed
+     *  conversation counts, member group rooms included. */
+    fun unreadTotal(conversations: List<SocialConversation>): Int =
+        conversations.sumOf { it.unreadCount }
 
     // ----- affordances (never a control the server refuses) -----
 

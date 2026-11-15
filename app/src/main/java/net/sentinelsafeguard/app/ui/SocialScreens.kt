@@ -261,7 +261,7 @@ fun SocialScreen(
 
     val tabs = SocialLogic.tabsFor(clientScope, canModerate)
     if (tab !in tabs) tab = tabs.first()
-    val unread = SocialLogic.unreadTotal(conversations, clientScope)
+    val unread = SocialLogic.unreadTotal(conversations)
 
     androidx.compose.runtime.CompositionLocalProvider(LocalSocialApi provides api) {
         Column(Modifier.fillMaxSize()) {
@@ -359,7 +359,7 @@ fun SocialScreen(
                     if (cid == null) {
                         SocialMessagesTab(
                             conversations = SocialLogic.tabConversations(
-                                conversations, SocialLogic.Tab.MESSAGES, clientScope,
+                                conversations, SocialLogic.Tab.MESSAGES,
                             ),
                             clientScope = clientScope,
                             onOpenConversation = { openConversationId = it },
@@ -373,6 +373,7 @@ fun SocialScreen(
                         SocialConversationThread(
                             conversationId = cid,
                             isAdmin = isAdmin,
+                            clientScope = clientScope,
                             tick = tick,
                             onBack = {
                                 openConversationId = null
@@ -1072,6 +1073,7 @@ internal fun SocialConversationThread(
     tick: Int,
     onBack: () -> Unit,
     onNotice: (String) -> Unit,
+    clientScope: Boolean = false,
 ) {
     val api = LocalSocialApi.current
     val scope = rememberCoroutineScope()
@@ -1148,12 +1150,37 @@ internal fun SocialConversationThread(
                 Text("← " + stringResource(R.string.social_tab_messages))
             }
             Spacer(Modifier.width(8.dp))
-            Text(
-                conv?.displayTitle() ?: "",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.weight(1f),
-            )
+            Column(Modifier.weight(1f)) {
+                Text(
+                    conv?.displayTitle() ?: "",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                // A client's group thread reads as the group it
+                // is — the named room above, its members (per the
+                // payload) here — distinct from a DM's single-
+                // counterpart presentation. Excluded rows are
+                // not members in effect and never render.
+                if (clientScope && conv != null && conv.kind == "group") {
+                    val memberNames = conv.members
+                        .filter { !it.excluded }
+                        .map { it.person.displayName }
+                        .filter { it.isNotBlank() }
+                    if (memberNames.isNotEmpty()) {
+                        Text(
+                            memberNames.joinToString(" · "),
+                            color = SentinelMuted,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    } else if (conv.memberCount > 0) {
+                        Text(
+                            stringResource(R.string.social_members_count, conv.memberCount),
+                            color = SentinelMuted,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+            }
             if (conv != null) {
                 SocialOverflowMenu(
                     listOf(reportLabel to { reportConv = true }),
