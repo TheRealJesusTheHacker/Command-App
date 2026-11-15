@@ -289,7 +289,32 @@ jobs:
             if (-not $appExe -or -not (Test-Path $appExe)) { Result 'launch_ok' 'false'; Result 'pass' 'false'; exit 1 }
             $proc = Start-Process -FilePath $appExe -PassThru
             Result 'app_pid' ([string]$proc.Id)
-            $hwnd = Get-Window $proc 120
+            # Lesson run 43695954867: the jpackage launcher pid never owned
+            # the window (its child did) - MainWindowHandle stayed zero for
+            # 120s while the sign-in window was visibly rendered in the
+            # no-window screenshot. Find the window by owner/title instead.
+            $hwnd = [IntPtr]::Zero
+            $swFind = [System.Diagnostics.Stopwatch]::StartNew()
+            while ($swFind.Elapsed.TotalSeconds -lt 120 -and $hwnd -eq [IntPtr]::Zero) {
+              try { $proc.Refresh(); if (-not $proc.HasExited -and $proc.MainWindowHandle -ne [IntPtr]::Zero) { $hwnd = $proc.MainWindowHandle; break } } catch {}
+              foreach ($p2 in @(Get-Process -Name 'Command App' -ErrorAction SilentlyContinue)) {
+                try { $p2.Refresh(); if ($p2.MainWindowHandle -ne [IntPtr]::Zero) { $hwnd = $p2.MainWindowHandle; if ($p2.Id -ne $proc.Id) { Log "window owned by pid $($p2.Id), launcher was $($proc.Id)"; $proc = $p2 }; break } } catch {}
+              }
+              if ($hwnd -ne [IntPtr]::Zero) { break }
+              try {
+                $rootEl = [System.Windows.Automation.AutomationElement]::RootElement
+                $condT = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, 'Command App')
+                $winEl = $rootEl.FindFirst([System.Windows.Automation.TreeScope]::Children, $condT)
+                if ($winEl -and $winEl.Current.NativeWindowHandle -ne 0) {
+                  $hwnd = [IntPtr]$winEl.Current.NativeWindowHandle
+                  $owner = Get-Process -Id $winEl.Current.ProcessId -ErrorAction SilentlyContinue
+                  if ($owner) { $proc = $owner }
+                  break
+                }
+              } catch { Log "UIA title search: $_" }
+              Start-Sleep -Milliseconds 700
+            }
+            Result 'window_owner_pid' ([string]$proc.Id)
             if ($hwnd -eq [IntPtr]::Zero) {
               Result 'window_found' 'false'
               [void](Save-FullShot '99-no-window.png')
