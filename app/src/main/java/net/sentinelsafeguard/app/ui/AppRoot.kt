@@ -815,6 +815,10 @@ private fun AppShell(
                     composable("social") {
                         SocialScreen(viewModel, nav, clientScope = false)
                     }
+                    // PRODUCTS-179: the public download catalog.
+                    composable("products") {
+                        ProductsScreen(nav)
+                    }
                     composable("social/prefs") {
                         SocialNotificationPrefsScreen(viewModel, nav)
                     }
@@ -1080,6 +1084,12 @@ fun PortalShell(viewModel: AppViewModel) {
                     // 2026-11-15 mirror ruling).
                     composable("social") {
                         SocialScreen(viewModel, nav, clientScope = true)
+                    }
+                    // PRODUCTS-179: the portal shell carries the
+                    // same public catalog — published builds are
+                    // public information on both shells.
+                    composable("products") {
+                        ProductsScreen(nav)
                     }
                     composable("social/prefs") {
                         SocialNotificationPrefsScreen(viewModel, nav)

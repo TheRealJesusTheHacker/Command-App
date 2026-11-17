@@ -2,6 +2,21 @@
 <resources>
     <string name="app_name">Command App</string>
 
+    <!-- Products (1.7.9): every UI string the Products surface
+         renders lives here, resource-backed from birth so the
+         full-Spanish pass picks the section up cleanly. The
+         catalog facts themselves (product names, blurbs,
+         versions, sizes, hashes) are data, carried in
+         data/ProductsCatalog.kt as the public page states
+         them — not duplicated here. -->
+    <string name="products_title">Products</string>
+    <string name="products_subtitle">Sentinel’s apps and desktop editions — the same builds published on the Sentinel Safeguard products page.</string>
+    <string name="products_open_page">Open the products page</string>
+    <string name="products_download">Download</string>
+    <string name="products_build_meta">Version %1$s · %2$s · %3$s</string>
+    <string name="products_sha_line">SHA-256 %1$s</string>
+    <string name="products_footer">Android builds install as updates over the same app — same package, same signing key, your data stays put.</string>
+
     <!-- Command Social (1.7.7): every string the Social surfaces
          render lives here, resource-backed from birth so the
          full-Spanish pass picks the section up cleanly. Server

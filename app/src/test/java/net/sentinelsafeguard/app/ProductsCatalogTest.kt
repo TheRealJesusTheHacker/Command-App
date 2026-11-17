@@ -1,0 +1,168 @@
+package net.sentinelsafeguard.app
+
+import net.sentinelsafeguard.app.data.ProductsCatalog
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * PRODUCTS-179: the baked-in public download catalog
+ * (data/ProductsCatalog.kt) is pinned like a contract — a
+ * future release wave edits that one file, and these tests
+ * are what keep an edit honest: every entry complete, every
+ * hash a full SHA-256, every URL a well-formed estate
+ * downloads URL that the external-open gate accepts, and the
+ * Ogre release wave present at its new versions.
+ */
+class ProductsCatalogTest {
+
+    @Test
+    fun catalogShapeIsThePagesDownloadsCards() {
+        // The five Downloads cards of /products, in page order.
+        assertEquals(
+            listOf("ogre", "command", "mail", "academy", "offleash"),
+            ProductsCatalog.PRODUCTS.map { it.id },
+        )
+        assertEquals(
+            listOf(
+                "Ogre Browser", "Command App", "Sentinel Mail App",
+                "Sentinel Academy App", "OffLeash",
+            ),
+            ProductsCatalog.PRODUCTS.map { it.name },
+        )
+        ProductsCatalog.PRODUCTS.forEach { product ->
+            assertTrue("${product.id} blurb", product.blurb.isNotBlank())
+            assertTrue("${product.id} builds", product.builds.isNotEmpty())
+        }
+    }
+
+    @Test
+    fun everyBuildCarriesCompleteFacts() {
+        val shaShape = Regex("^[0-9a-f]{64}$")
+        ProductsCatalog.allBuilds().forEach { (product, build) ->
+            val where = "${product.id}/${build.platform}"
+            assertTrue("$where version", build.version.isNotBlank())
+            assertTrue("$where size", build.sizeBytes > 0)
+            assertTrue("$where sha shape", shaShape.matches(build.sha256))
+            assertTrue(
+                "$where url",
+                build.url.startsWith(
+                    "https://sentinelsafeguard.net/static/downloads/",
+                ),
+            )
+            // The URL's file name carries the build's version —
+            // a version edited without its URL (or the reverse)
+            // fails here, not on a user's phone.
+            val fileName = build.url.substringAfterLast('/')
+            assertTrue("$where file name", fileName.contains(build.version))
+            // Every catalog URL passes the external-open gate.
+            assertEquals("$where gate", build.url, ProductsCatalog.openableUrl(build.url))
+        }
+    }
+
+    @Test
+    fun ogreEntriesConformToTheVerifiedTable() {
+        // The 2026-11-17 release wave, pinned to the Product
+        // Repos lane's verified table (the live page agrees on
+        // every row). THE WINDOWS ROW IS 1.0.2 BY DECISION, not
+        // by oversight: no Desktop 1.1.0 .exe exists — jpackage
+        // is host-OS-only, the prior .exe came from the GitHub
+        // Actions Windows runner, GitHub is suspended, and no
+        // Windows build host exists in this environment — so
+        // the Windows entry carries the verified 1.0.2 exactly
+        // as the page lists it (mirror-the-page; nothing
+        // relabeled). See the note in ProductsCatalog.kt.
+        val ogre = ProductsCatalog.PRODUCTS.first { it.id == "ogre" }
+        assertEquals(3, ogre.builds.size)
+        val byPlatform = ogre.builds.associateBy { it.platform }
+
+        val android = byPlatform["Android"]
+        assertNotNull(android)
+        assertEquals("1.3.0", android!!.version)
+        assertEquals(209_949_834L, android.sizeBytes)
+        assertEquals(
+            "e658e27b3880241bbd231f6ddff12ba4b68d980fc8e803982c47812ce912742c",
+            android.sha256,
+        )
+        assertEquals(
+            "https://sentinelsafeguard.net/static/downloads/Ogre-Browser-1.3.0.apk",
+            android.url,
+        )
+
+        val linux = byPlatform["Linux desktop"]
+        assertNotNull(linux)
+        assertEquals("1.1.0", linux!!.version)
+        assertEquals(257_267_552L, linux.sizeBytes)
+        assertEquals(
+            "56c4d4e848a93c93066ff9a5da3c5d03d5a7271273014b2a6d1af0e488259fd9",
+            linux.sha256,
+        )
+        assertEquals(
+            "https://sentinelsafeguard.net/static/downloads/Ogre-Browser-Desktop-1.1.0.deb",
+            linux.url,
+        )
+
+        val windows = byPlatform["Windows desktop"]
+        assertNotNull(windows)
+        assertEquals("1.0.2", windows!!.version)
+        assertEquals(210_728_448L, windows.sizeBytes)
+        assertEquals(
+            "0d2ddabb1f3c691bf16611802525b011c5787c7cd5fc1979f90bf7e5662b492b",
+            windows.sha256,
+        )
+        assertEquals(
+            "https://sentinelsafeguard.net/static/downloads/Ogre-Browser-Desktop-1.0.2.exe",
+            windows.url,
+        )
+    }
+
+    @Test
+    fun urlGateRefusesEverythingButEstateHttps() {
+        assertEquals(
+            ProductsCatalog.PAGE_URL,
+            ProductsCatalog.openableUrl(ProductsCatalog.PAGE_URL),
+        )
+        assertNull(ProductsCatalog.openableUrl(null))
+        assertNull(ProductsCatalog.openableUrl(""))
+        assertNull(ProductsCatalog.openableUrl("   "))
+        // Plain http never opens.
+        assertNull(
+            ProductsCatalog.openableUrl(
+                "http://sentinelsafeguard.net/static/downloads/Command-App-1.7.8.apk",
+            ),
+        )
+        // Another host never opens, even over https.
+        assertNull(
+            ProductsCatalog.openableUrl(
+                "https://example.com/static/downloads/Command-App-1.7.8.apk",
+            ),
+        )
+        // A look-alike host never opens.
+        assertNull(
+            ProductsCatalog.openableUrl(
+                "https://sentinelsafeguard.net.evil.example/products",
+            ),
+        )
+        // Non-web schemes never open.
+        assertNull(ProductsCatalog.openableUrl("intent://scan/#Intent;scheme=zxing;end"))
+        assertNull(ProductsCatalog.openableUrl("file:///sdcard/Download/x.apk"))
+    }
+
+    @Test
+    fun displayFormsMatchThePage() {
+        // The page's size presentation (decimal MB, one decimal).
+        assertEquals("209.9 MB", ProductsCatalog.formatSize(209_949_834))
+        assertEquals("210.7 MB", ProductsCatalog.formatSize(210_728_448))
+        assertEquals("4.5 MB", ProductsCatalog.formatSize(4_497_185))
+        assertEquals("21.0 MB", ProductsCatalog.formatSize(20_977_565))
+        assertEquals("48.0 MB", ProductsCatalog.formatSize(48_003_584))
+        // The page's hash presentation: 16 hex chars + ellipsis;
+        // the full hash stays in the data (pinned above).
+        val sha = ProductsCatalog.PRODUCTS.first { it.id == "command" }
+            .builds.first().sha256
+        assertEquals(sha.take(16) + "…", ProductsCatalog.shortSha(sha))
+        assertEquals(17, ProductsCatalog.shortSha(sha).length)
+    }
+}

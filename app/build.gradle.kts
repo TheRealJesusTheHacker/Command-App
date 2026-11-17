@@ -412,8 +412,29 @@ android {
         // Reports for portal; the staff shell is unchanged.
         // versionCode 126 steps over 125 so it upgrades in
         // place over 1.7.7.
-        versionCode = 126
-        versionName = "1.7.8"
+        //
+        // 1.7.9 (PRODUCTS): a native Products surface in BOTH
+        // shells carrying the public download catalog from
+        // sentinelsafeguard.net/products — the Sentinel apps
+        // and desktop editions with their published versions,
+        // exact sizes and full SHA-256 hashes, each build
+        // opening its public download URL EXTERNALLY
+        // (ACTION_VIEW through an https + estate-host gate;
+        // no WebView, no in-app download). The catalog is
+        // baked into data/ProductsCatalog.kt — ONE structured
+        // file, so future release waves edit one place. This
+        // wave carries the Ogre release (Android 1.3.0,
+        // Desktop 1.1.0) onto the app alongside the site, per
+        // the owner's 2026-11-17 order. The 28-project
+        // Developer catalog stays web-only (badge-gated; no
+        // app twin by standing ruling). No existing screen's
+        // behavior changes; the /api/app/version self-update
+        // channel is untouched. Every Products string is
+        // resource-backed from birth for the full-Spanish
+        // pass. versionCode 127 steps over 126 so it upgrades
+        // in place over 1.7.8.
+        versionCode = 127
+        versionName = "1.7.9"
 
         buildConfigField("String", "API_BASE_URL", "\"https://command.sentinelsafeguard.net\"")
         // The CF Access values are deliberately NOT build config
