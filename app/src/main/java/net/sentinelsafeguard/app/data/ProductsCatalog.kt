@@ -109,10 +109,10 @@ object ProductsCatalog {
                 ProductBuild(
                     platform = "Android",
                     format = "APK",
-                    version = "1.7.8",
-                    sizeBytes = 4_497_185,
-                    sha256 = "aaef381049d7ea72b15018df9feaecacb8a06f2ebbeb7793c1a96b27718fd528",
-                    url = "$DOWNLOADS/Command-App-1.7.8.apk",
+                    version = "1.7.9",
+                    sizeBytes = 4_517_721,
+                    sha256 = "ad5b45cf4128ca53905f40a8f7f9715e0b7349d6334404dc7951914eedb3db2e",
+                    url = "$DOWNLOADS/Command-App-1.7.9.apk",
                 ),
                 ProductBuild(
                     platform = "Linux desktop",

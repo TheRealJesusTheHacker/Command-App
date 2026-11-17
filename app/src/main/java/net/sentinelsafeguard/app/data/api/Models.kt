@@ -44,6 +44,15 @@ data class User(
     val mustReset: Boolean = false,
     val totpEnrolled: Boolean = false,
     val totpEnrollmentRequired: Boolean = false,
+    // Badges window (migration 0179_badges, 2026-11-16):
+    // pub_user carries the four owner-granted badge booleans
+    // additively on both surfaces. The app reads ownerBadge as
+    // the owner signal for owner-only surfaces (Admin → Ramp,
+    // RAMP-180); the rest ride parsed for parity.
+    val ownerBadge: Boolean = false,
+    val adminBadge: Boolean = false,
+    val verifiedBadge: Boolean = false,
+    val devBadge: Boolean = false,
 )
 
 /** _app_device_shape: one enrolled device row. */

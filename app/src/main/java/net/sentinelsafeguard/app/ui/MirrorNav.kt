@@ -62,6 +62,9 @@ object MirrorNav {
         MirrorGroup(
             "Money", listOf(
                 MirrorView("invoices", "Invoices"),
+                // RAMP-180: web seats Finance right after
+                // Invoices (top nav, Ramp Phase 1).
+                MirrorView("rampfin", "Finance"),
                 MirrorView("b3money", "Money Desk"),
                 MirrorView("b4etax", "Tax & Profit", flag = "taxAccess"),
             )
@@ -126,8 +129,12 @@ object MirrorNav {
         MirrorView("b4jops", "Packets & Routes"),
     )
 
-    /** Admin console: 6 groups / 13 sections + injected DMARC.
-     *  Sections are built mirrors as of Phase 8B (hunt13). */
+    /** Admin console: 7 groups / 14 sections + injected DMARC.
+     *  Sections are built mirrors as of Phase 8B (hunt13);
+     *  RAMP-180 added the Finance group (Ramp) after Law AI,
+     *  where the web admin seats it. The Ramp section is
+     *  owner-only: AdminConsoleScreen renders it only for the
+     *  owner account (RampLogic.ownerVisible). */
     val ADMIN_GROUPS: List<MirrorGroup> = listOf(
         MirrorGroup(
             "Overview", listOf(
@@ -153,6 +160,11 @@ object MirrorNav {
         MirrorGroup(
             "Law AI", listOf(
                 MirrorView("lawai", "Law AI" ),
+            )
+        ),
+        MirrorGroup(
+            "Finance", listOf(
+                MirrorView("ramp", "Ramp" ),
             )
         ),
         MirrorGroup(
@@ -401,6 +413,8 @@ fun mirrorViewIcon(key: String): Int = when (key) {
     "clients" -> R.drawable.ic_nav_clients
     "cf2assurance" -> R.drawable.ic_nav_cf2assurance
     "invoices" -> R.drawable.ic_nav_invoices
+    "rampfin" -> R.drawable.ic_nav_rampfin
+    "ramp" -> R.drawable.ic_nav_rampfin
     "b3money" -> R.drawable.ic_nav_b3money
     "b4etax" -> R.drawable.ic_nav_b4etax
     "employees" -> R.drawable.ic_nav_employees
@@ -495,6 +509,7 @@ object MirrorCopy {
         "cases" to "Every engagement as a working case — board, directory, and full case files.",
         "assets" to "Two registers, kept separate: Sentinel's own equipment first, then the gear tracked for clients.",
         "invoices" to "Real billing documents — line items, tax, a true lifecycle, and a printable invoice for every client.",
+        "rampfin" to "Sentinel's Ramp business banking, synced read-only from Ramp. Balances are Ramp's daily available balance; deposits appear here as Ramp reports them.",
         "employees" to "The team directory — who is here, what each person is carrying, and the work still waiting for an owner.",
         "schedule" to "Every job and every person on one calendar — pick a person to see only their jobs.",
         "myschedule" to "Only the jobs assigned to you appear here.",

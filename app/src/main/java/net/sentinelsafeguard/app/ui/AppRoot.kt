@@ -660,6 +660,12 @@ private fun AppShell(
                     }
                     composable("b4fdesk") { RunbooksScreen(viewModel, nav) }
                     composable("invoices") { InvoicesScreen(viewModel, nav) }
+                    // RAMP-180: the Finance view (Ramp banking,
+                    // read-only), seated after Invoices as web's
+                    // top nav seats it; the server gates it
+                    // (invoices:read) and the screen renders the
+                    // refusal plainly for sessions outside it.
+                    composable("rampfin") { RampFinanceScreen(viewModel, nav) }
                     composable(
                         "invoice/{id}",
                         arguments = listOf(navArgument("id") { type = NavType.IntType }),
@@ -822,7 +828,7 @@ private fun AppShell(
                     composable("social/prefs") {
                         SocialNotificationPrefsScreen(viewModel, nav)
                     }
-                    composable("admin") { AdminConsoleScreen(nav) }
+                    composable("admin") { AdminConsoleScreen(viewModel, nav) }
                     composable(
                         "adminsec/{key}",
                         arguments = listOf(navArgument("key") { type = NavType.StringType }),
@@ -885,11 +891,23 @@ private fun ForcedFlowNotice(title: String, body: String, viewModel: AppViewMode
 
 /**
  * The Admin console (spec §2.1): its own grouped structure —
- * 6 groups / 13 sections + injected DMARC. The sections are the
+ * 7 groups / 14 sections + injected DMARC. The sections are the
  * built Phase 8B mirrors (hunt13) and open as full screens.
+ * RAMP-180: the Ramp section is owner-only — it renders ONLY
+ * for the owner account (RampLogic.ownerVisible); a non-owner
+ * session never sees the tile (the server refuses the Ramp
+ * twins regardless — this gate is presentation, not the wall).
  */
 @Composable
-fun AdminConsoleScreen(nav: androidx.navigation.NavController) {
+fun AdminConsoleScreen(viewModel: AppViewModel, nav: androidx.navigation.NavController) {
+    val isOwner = RampLogic.ownerVisible(viewModel.me?.user)
+    val adminGroups = MirrorNav.ADMIN_GROUPS.map { group ->
+        if (isOwner) {
+            group
+        } else {
+            group.copy(views = group.views.filter { it.key != "ramp" })
+        }
+    }.filter { it.views.isNotEmpty() }
     // Do All 1.4.0 tool deck (Skyler: "More functional tools, not
     // flat"): the App Command Center lands as grouped tool cards —
     // one deck card per group, one tile per tool with its purpose
@@ -899,7 +917,7 @@ fun AdminConsoleScreen(nav: androidx.navigation.NavController) {
     // opens its section.
     androidx.compose.foundation.lazy.LazyColumn {
         item { MirrorHeader("Admin") }
-        MirrorNav.ADMIN_GROUPS.forEach { group ->
+        adminGroups.forEach { group ->
             item {
                 MirrorCard(group.label) {
                     group.views.forEachIndexed { index, section ->
@@ -952,6 +970,7 @@ private fun adminToolPurpose(key: String): String = when (key) {
     "oversight" -> "Retention, the audit explorer, exports, and login security."
     "audit" -> "The full audit feed and Security Oversight."
     "lawai" -> "Law AI provider, daily cap, and its API key."
+    "ramp" -> "Ramp business banking — Developer App credentials, connection test, and sync."
     "backups" -> "Server backup bundles — request, download, discard."
     "dmarc" -> "DMARC reports by source and domain. Read-only."
     "danger" -> "Workspace exports and revoke-all. Handle with care."

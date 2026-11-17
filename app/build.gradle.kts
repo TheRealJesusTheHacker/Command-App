@@ -433,8 +433,24 @@ android {
         // resource-backed from birth for the full-Spanish
         // pass. versionCode 127 steps over 126 so it upgrades
         // in place over 1.7.8.
-        versionCode = 127
-        versionName = "1.7.9"
+        //
+        // 1.7.10 (RAMP-180): the Ramp Phase 1 mirror — a native
+        // Admin → Ramp panel (owner-only: status, write-only
+        // Developer App credentials, Production/Sandbox,
+        // Test connection, Sync now) and the read-only Finance
+        // view after Invoices (accounts + balances, banking /
+        // card activity, transfers, bills), riding the
+        // /api/app/ramp/… twins of the web actions. The
+        // credentials are write-only in the app exactly as on
+        // the web: masked, sent once, cleared on save, never
+        // read back, logged, or persisted. The Products
+        // catalog's Command row also conforms to the published
+        // 1.7.9 build (the conform deferred by the 1.7.9 wave).
+        // Every Ramp string is resource-backed from birth for
+        // the full-Spanish pass. versionCode 128 steps over
+        // 127 so it upgrades in place over 1.7.9.
+        versionCode = 128
+        versionName = "1.7.10"
 
         buildConfigField("String", "API_BASE_URL", "\"https://command.sentinelsafeguard.net\"")
         // The CF Access values are deliberately NOT build config
