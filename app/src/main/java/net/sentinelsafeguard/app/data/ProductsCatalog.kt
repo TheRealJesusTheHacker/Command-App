@@ -16,7 +16,7 @@ import java.util.Locale
  * agree). The Ogre entries carry the 2026-11-17 release wave,
  * conformed to the Product Repos lane's verified table with
  * the live page agreeing on every row — see the note on the
- * Ogre entry, including the recorded Windows .exe block.
+ * Ogre entry, including the resolved Windows .exe build.
  *
  * The 28-project Developer catalog is deliberately NOT here:
  * it is badge-gated on the web and has no app twin by standing
@@ -55,21 +55,30 @@ object ProductsCatalog {
     private const val DOWNLOADS = "https://sentinelsafeguard.net/static/downloads"
 
     val PRODUCTS: List<Product> = listOf(
-        // OGRE WAVE — FINAL (2026-11-17), conformed to the
+        // OGRE WAVE — COMPLETE (2026-11-17), conformed to the
         // Product Repos lane's verified table; the live page
         // agrees on all three rows (header: "Current builds as
         // of November 17, 2026") and the shelf Content-Lengths
         // match the table byte-for-byte (209,949,834 /
-        // 257,267,552 / 210,728,448). THE WINDOWS BLOCK,
-        // recorded plainly: there is NO Desktop 1.1.0 .exe —
-        // it was not built. jpackage is host-OS-only, every
-        // prior Ogre .exe came from the GitHub Actions Windows
-        // runner, GitHub is suspended, and no Windows build
-        // host exists in this environment. The Windows row
-        // therefore carries the verified 1.0.2 exactly as the
-        // page lists it as the current Windows build (parent
-        // decision: mirror the page). Nothing is relabeled: a
-        // 1.1.0 .exe is never presented as downloadable.
+        // 257,267,552 / 221,100,433). THE WINDOWS .EXE BLOCK
+        // IS RESOLVED: the Desktop 1.1.0 .exe now exists. The
+        // owner cancelled the Windows-host wait ("Find a
+        // way"); the Product Repos lane built it via Wine +
+        // Windows JDK 17 jpackage (the app-image verified
+        // genuinely 1.1.0 — launcher version resources, the
+        // 1.1.0 payload jar, the Favorites/import/default-
+        // browser code, and a Windows PE32+/MZ tor.exe). WiX
+        // cannot run under that Wine (no 32-bit loader), so
+        // the verified image was wrapped with NSIS per the
+        // lane's fallback plan. Live on /products (site
+        // commit 2e55b74) and pull-verified byte-for-byte.
+        // HONEST CAVEAT, carried with the row: the Windows
+        // build's own window has not yet been seen open —
+        // Wine cannot render it in that environment (Compose
+        // font failure under Wine's DirectWrite); the
+        // page-load proof stands on the same-source .deb. A
+        // launch on the owner's TUF closes that last proof.
+        // (Record: OGRE-1.3.0-RECORD.md §5.)
         Product(
             id = "ogre",
             name = "Ogre Browser",
@@ -94,10 +103,10 @@ object ProductsCatalog {
                 ProductBuild(
                     platform = "Windows desktop",
                     format = ".exe installer",
-                    version = "1.0.2",
-                    sizeBytes = 210_728_448,
-                    sha256 = "0d2ddabb1f3c691bf16611802525b011c5787c7cd5fc1979f90bf7e5662b492b",
-                    url = "$DOWNLOADS/Ogre-Browser-Desktop-1.0.2.exe",
+                    version = "1.1.0",
+                    sizeBytes = 221_100_433,
+                    sha256 = "9ba20caddff4d439bd03ca8c6958f242fa6712f41e2e68dc1fb1699182293c9d",
+                    url = "$DOWNLOADS/Ogre-Browser-Desktop-1.1.0.exe",
                 ),
             ),
         ),
@@ -109,10 +118,10 @@ object ProductsCatalog {
                 ProductBuild(
                     platform = "Android",
                     format = "APK",
-                    version = "1.7.9",
-                    sizeBytes = 4_517_721,
-                    sha256 = "ad5b45cf4128ca53905f40a8f7f9715e0b7349d6334404dc7951914eedb3db2e",
-                    url = "$DOWNLOADS/Command-App-1.7.9.apk",
+                    version = "1.7.10",
+                    sizeBytes = 4_542_353,
+                    sha256 = "3e7883c2dbc11077f50261000dd58ef2e942c89050beae537dc42babded16386",
+                    url = "$DOWNLOADS/Command-App-1.7.10.apk",
                 ),
                 ProductBuild(
                     platform = "Linux desktop",

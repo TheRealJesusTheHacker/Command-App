@@ -449,8 +449,18 @@ android {
         // Every Ramp string is resource-backed from birth for
         // the full-Spanish pass. versionCode 128 steps over
         // 127 so it upgrades in place over 1.7.9.
-        versionCode = 128
-        versionName = "1.7.10"
+        //
+        // 1.7.11: a DATA-ONLY catalog conform — no behavior
+        // changes. The Ogre Desktop 1.1.0 .exe now exists
+        // (the block recorded in 1.7.9/1.7.10 is resolved:
+        // built via Wine + Windows JDK 17 jpackage and
+        // NSIS-wrapped, live on /products, pull-verified),
+        // so the Products catalog's Ogre Windows row carries
+        // 1.1.0; the Command Android row conforms to the
+        // published 1.7.10 build. versionCode 129 steps over
+        // 128 so it upgrades in place over 1.7.10.
+        versionCode = 129
+        versionName = "1.7.11"
 
         buildConfigField("String", "API_BASE_URL", "\"https://command.sentinelsafeguard.net\"")
         // The CF Access values are deliberately NOT build config

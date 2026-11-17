@@ -66,14 +66,16 @@ class ProductsCatalogTest {
     fun ogreEntriesConformToTheVerifiedTable() {
         // The 2026-11-17 release wave, pinned to the Product
         // Repos lane's verified table (the live page agrees on
-        // every row). THE WINDOWS ROW IS 1.0.2 BY DECISION, not
-        // by oversight: no Desktop 1.1.0 .exe exists — jpackage
-        // is host-OS-only, the prior .exe came from the GitHub
-        // Actions Windows runner, GitHub is suspended, and no
-        // Windows build host exists in this environment — so
-        // the Windows entry carries the verified 1.0.2 exactly
-        // as the page lists it (mirror-the-page; nothing
-        // relabeled). See the note in ProductsCatalog.kt.
+        // every row). THE WINDOWS ROW IS 1.1.0 — the block
+        // that held it at 1.0.2 through 1.7.9/1.7.10 is
+        // RESOLVED: the owner cancelled the Windows-host wait
+        // and the lane built the .exe via Wine + Windows
+        // JDK 17 jpackage, NSIS-wrapped (WiX cannot run under
+        // that Wine); it is live on /products and
+        // pull-verified byte-for-byte. The honest caveat
+        // rides with the row in ProductsCatalog.kt (the
+        // Windows build's own window not yet seen open;
+        // proof stands on the same-source .deb).
         val ogre = ProductsCatalog.PRODUCTS.first { it.id == "ogre" }
         assertEquals(3, ogre.builds.size)
         val byPlatform = ogre.builds.associateBy { it.platform }
@@ -106,14 +108,14 @@ class ProductsCatalogTest {
 
         val windows = byPlatform["Windows desktop"]
         assertNotNull(windows)
-        assertEquals("1.0.2", windows!!.version)
-        assertEquals(210_728_448L, windows.sizeBytes)
+        assertEquals("1.1.0", windows!!.version)
+        assertEquals(221_100_433L, windows.sizeBytes)
         assertEquals(
-            "0d2ddabb1f3c691bf16611802525b011c5787c7cd5fc1979f90bf7e5662b492b",
+            "9ba20caddff4d439bd03ca8c6958f242fa6712f41e2e68dc1fb1699182293c9d",
             windows.sha256,
         )
         assertEquals(
-            "https://sentinelsafeguard.net/static/downloads/Ogre-Browser-Desktop-1.0.2.exe",
+            "https://sentinelsafeguard.net/static/downloads/Ogre-Browser-Desktop-1.1.0.exe",
             windows.url,
         )
     }
@@ -154,8 +156,8 @@ class ProductsCatalogTest {
     fun displayFormsMatchThePage() {
         // The page's size presentation (decimal MB, one decimal).
         assertEquals("209.9 MB", ProductsCatalog.formatSize(209_949_834))
-        assertEquals("210.7 MB", ProductsCatalog.formatSize(210_728_448))
-        assertEquals("4.5 MB", ProductsCatalog.formatSize(4_497_185))
+        assertEquals("221.1 MB", ProductsCatalog.formatSize(221_100_433))
+        assertEquals("4.5 MB", ProductsCatalog.formatSize(4_542_353))
         assertEquals("21.0 MB", ProductsCatalog.formatSize(20_977_565))
         assertEquals("48.0 MB", ProductsCatalog.formatSize(48_003_584))
         // The page's hash presentation: 16 hex chars + ellipsis;
