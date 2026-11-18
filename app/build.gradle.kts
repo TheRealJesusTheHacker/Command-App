@@ -525,8 +525,22 @@ android {
         // Command Android row conforms to the published
         // 1.7.15 build. versionCode 134 steps over 133 so
         // it upgrades in place over 1.7.15.
-        versionCode = 134
-        versionName = "1.7.16"
+        //
+        // 1.7.17: a DATA-ONLY catalog conform — no behavior
+        // changes. Ogre Browser Android 1.3.6 shipped to
+        // /products (the owner's icon color build: the
+        // 3-dot menu button emerald green, the shield an
+        // emerald outline at rest and solid emerald when
+        // active, bound to the existing blocked-count
+        // condition — plus the Recommendation tab inside
+        // Favorites carrying eight bundled, non-editable
+        // Sentinel links), so the Products catalog's Ogre
+        // Android row carries 1.3.6; the Command Android
+        // row conforms to the published 1.7.16 build.
+        // versionCode 135 steps over 134 so it upgrades
+        // in place over 1.7.16.
+        versionCode = 135
+        versionName = "1.7.17"
 
         buildConfigField("String", "API_BASE_URL", "\"https://command.sentinelsafeguard.net\"")
         // The CF Access values are deliberately NOT build config

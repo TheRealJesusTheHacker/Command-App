@@ -76,16 +76,28 @@ class ProductsCatalogTest {
         // rides with the row in ProductsCatalog.kt (the
         // Windows build's own window not yet seen open;
         // proof stands on the same-source .deb).
-        // THE ANDROID ROW IS 1.3.5 (2026-11-18 wave) —
-        // the owner's TOOLBAR build, superseding 1.3.4
-        // the same day: a dedicated Favorites star
-        // button beside the shield and a 3-dot menu
-        // holding Favorites, Settings, and About, in
-        // both normal and Tor spaces; chrome only, Tor
-        // logic untouched. Conformed to the Live lane's
-        // verified 1.3.5 table; the byte count coincides
-        // with 1.3.2/1.3.3/1.3.4's — the hash is the
-        // discriminator. (The chain it supersedes:
+        // THE ANDROID ROW IS 1.3.6 (2026-11-18 wave) —
+        // the owner's ICON COLOR build, superseding
+        // 1.3.5 the same day: the 3-dot menu button
+        // emerald green, the shield an emerald OUTLINE
+        // at rest and SOLID emerald when active (bound
+        // to the existing blocked-count condition;
+        // #00E676 lineage), PLUS the Recommendation
+        // tab inside Favorites carrying eight bundled,
+        // non-editable Sentinel links (main site,
+        // /products, /trust, Command, Academy, demo,
+        // Yelp, Sentinel Mail at
+        // https://mail.sentinelsafeguard.net); both
+        // spaces, chrome only, Tor logic untouched.
+        // Conformed to the Product Repos lane's
+        // verified 1.3.6 table; the byte count is NEW
+        // (209,986,698 — the 1.3.2–1.3.5 coincidence
+        // is broken), the hash is the discriminator.
+        // (The chain it supersedes: 1.3.5 was the
+        // owner's TOOLBAR build — a dedicated
+        // Favorites star button beside the shield and
+        // a 3-dot menu holding Favorites, Settings,
+        // and About, in both normal and Tor spaces;
         // 1.3.4 was Tor incident ROUND 3 — the owner's
         // 1.3.3 retest ran the full recovery ladder and
         // BOTH engine processes died at the identical
@@ -126,14 +138,14 @@ class ProductsCatalogTest {
 
         val android = byPlatform["Android"]
         assertNotNull(android)
-        assertEquals("1.3.5", android!!.version)
-        assertEquals(209_966_218L, android.sizeBytes)
+        assertEquals("1.3.6", android!!.version)
+        assertEquals(209_986_698L, android.sizeBytes)
         assertEquals(
-            "0324143048349bc00a144590b842484a3589fb5c6465177b89d6a0f742be5da3",
+            "ab7d94dc0b27b9a52df95b635aee77b447272ab5e6910f9d356a812001c4d187",
             android.sha256,
         )
         assertEquals(
-            "https://sentinelsafeguard.net/static/downloads/Ogre-Browser-1.3.5.apk",
+            "https://sentinelsafeguard.net/static/downloads/Ogre-Browser-1.3.6.apk",
             android.url,
         )
 
@@ -199,7 +211,7 @@ class ProductsCatalogTest {
     @Test
     fun displayFormsMatchThePage() {
         // The page's size presentation (decimal MB, one decimal).
-        assertEquals("210.0 MB", ProductsCatalog.formatSize(209_966_218))
+        assertEquals("210.0 MB", ProductsCatalog.formatSize(209_986_698))
         assertEquals("230.4 MB", ProductsCatalog.formatSize(230_397_262))
         assertEquals("4.5 MB", ProductsCatalog.formatSize(4_538_257))
         assertEquals("21.0 MB", ProductsCatalog.formatSize(20_977_565))

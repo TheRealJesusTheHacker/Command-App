@@ -196,6 +196,40 @@ object ProductsCatalog {
         // 1.3.4's; the hash is the discriminator);
         // the file was pull-verified from the public
         // URL. (Record: OGRE-1.3.5-RECORD.md.)
+        // ANDROID ROW — 1.3.6 (2026-11-18, same day —
+        // SUPERSEDES the 1.3.5 row above): the owner's
+        // ICON COLOR build — the 3-dot menu button is
+        // emerald green; the shield is an emerald
+        // OUTLINE at rest and SOLID emerald when
+        // active (the active state bound to the
+        // existing blocked-count condition that
+        // already drives the shield's protection
+        // indication; #00E676 lineage) — PLUS the
+        // Recommendation tab inside Favorites
+        // (Recomendaciones in Spanish) carrying
+        // eight bundled, non-editable Sentinel links
+        // shipped with the app: the main site,
+        // /products, /trust, Command, Academy, the
+        // demo, the Yelp listing, and Sentinel Mail
+        // at https://mail.sentinelsafeguard.net (the
+        // Command and Mail entries carry the owner's
+        // rulings of 2026-11-18 — both are login-
+        // gated, so the links expose nothing). Both
+        // spaces (normal + Tor), a recommended link
+        // opening under the space's rules; chrome
+        // only — Tor logic untouched, and Tor stays
+        // CLOSED on the 1.3.4 proof (closure note
+        // above); the 1.3.5 toolbar layout is
+        // owner-confirmed and unchanged. Ogre suite
+        // 223/223. Conformed to the Product Repos
+        // lane's verified 1.3.6 table; the live page
+        // agrees and the shelf Content-Length matches
+        // (209,986,698 — a NEW byte count, breaking
+        // the 1.3.2–1.3.5 coincidence; the hash is
+        // the discriminator as always); the file was
+        // pull-verified from the public URL. (Spec:
+        // OGRE-1.3.6-SPEC.md; record:
+        // OGRE-1.3.6-RECORD.md.)
         // DESKTOP ROWS — 1.1.1 (2026-11-18 wave): the
         // desktop Tor fix release the owner approved —
         // D-01 .onion gate in the single load funnel
@@ -229,10 +263,10 @@ object ProductsCatalog {
                 ProductBuild(
                     platform = "Android",
                     format = "APK",
-                    version = "1.3.5",
-                    sizeBytes = 209_966_218,
-                    sha256 = "0324143048349bc00a144590b842484a3589fb5c6465177b89d6a0f742be5da3",
-                    url = "$DOWNLOADS/Ogre-Browser-1.3.5.apk",
+                    version = "1.3.6",
+                    sizeBytes = 209_986_698,
+                    sha256 = "ab7d94dc0b27b9a52df95b635aee77b447272ab5e6910f9d356a812001c4d187",
+                    url = "$DOWNLOADS/Ogre-Browser-1.3.6.apk",
                 ),
                 ProductBuild(
                     platform = "Linux desktop",
@@ -260,10 +294,10 @@ object ProductsCatalog {
                 ProductBuild(
                     platform = "Android",
                     format = "APK",
-                    version = "1.7.15",
+                    version = "1.7.16",
                     sizeBytes = 4_538_257,
-                    sha256 = "a57a12f86c50f01406c811588f7d2cd606b40c1455d93060aa89fe7471153841",
-                    url = "$DOWNLOADS/Command-App-1.7.15.apk",
+                    sha256 = "2a98b48c3d27dffa776d83a4d3f2ed270b47a8a5b675148cf60832afc454e280",
+                    url = "$DOWNLOADS/Command-App-1.7.16.apk",
                 ),
                 ProductBuild(
                     platform = "Linux desktop",
