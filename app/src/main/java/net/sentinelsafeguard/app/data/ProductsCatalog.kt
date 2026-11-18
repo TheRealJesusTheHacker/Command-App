@@ -133,6 +133,34 @@ object ProductsCatalog {
         // REMAINS OPEN until the owner confirms
         // Connected on his phone. (Record:
         // OGRE-1.3.3-RECORD.md.)
+        // ANDROID ROW — 1.3.4 (2026-11-18, same day —
+        // SUPERSEDES the 1.3.3 row above): Tor incident
+        // ROUND 3. The owner's 1.3.3 retest ran the full
+        // recovery ladder and BOTH engine processes died
+        // at the identical point — LIBS_READY → EXITED
+        // ~50ms later — with the forensics showing NO
+        // profile directory present in either run, so
+        // the profile theory is exonerated; the death is
+        // deterministic in native startup right after
+        // library load. Round 3 stops guessing single
+        // configurations: the ladder now embeds a
+        // startup-configuration VARIANT MATRIX — V1 the
+        // profile directory created before engine start,
+        // V2 no -profile argument, V3 V1 + minimal
+        // settings — one variant per :tor process across
+        // the automatic recycles (cap 3), the winning
+        // variant self-persists (app-version-gated),
+        // and evidence appends per attempt. Ogre suite
+        // 207/207. Conformed to the lane's verified
+        // 1.3.4 table; the live page agrees and the
+        // shelf Content-Length matches (209,966,218 —
+        // the byte count coincides with 1.3.2/1.3.3's;
+        // the hash is the discriminator). THE INCIDENT
+        // REMAINS OPEN until the owner confirms
+        // Connected on his phone — his retest may see
+        // Tor space restart a few times as the matrix
+        // advances; those are variants advancing, not
+        // crashes. (Record: OGRE-1.3.4-RECORD.md.)
         // DESKTOP ROWS — 1.1.1 (2026-11-18 wave): the
         // desktop Tor fix release the owner approved —
         // D-01 .onion gate in the single load funnel
@@ -166,10 +194,10 @@ object ProductsCatalog {
                 ProductBuild(
                     platform = "Android",
                     format = "APK",
-                    version = "1.3.3",
+                    version = "1.3.4",
                     sizeBytes = 209_966_218,
-                    sha256 = "5bee48c17583e782a7a15895d7743a0c8a98ef2c98e3403659ae4ed4ae66e448",
-                    url = "$DOWNLOADS/Ogre-Browser-1.3.3.apk",
+                    sha256 = "dc17f49ac5f0737ec8e054a9e9b04a02efefe95c4c76c7dd1a8fdabe36f77716",
+                    url = "$DOWNLOADS/Ogre-Browser-1.3.4.apk",
                 ),
                 ProductBuild(
                     platform = "Linux desktop",
@@ -197,10 +225,10 @@ object ProductsCatalog {
                 ProductBuild(
                     platform = "Android",
                     format = "APK",
-                    version = "1.7.13",
+                    version = "1.7.14",
                     sizeBytes = 4_538_257,
-                    sha256 = "5bb8926d944c4f8f987d99de1e49a9fc93cd7fc86169b40dcc02dfcd4fb7832d",
-                    url = "$DOWNLOADS/Command-App-1.7.13.apk",
+                    sha256 = "5382c94715952190b32b0e7a23bc9f3f5044c2c9f3ff5b23d6a583b7559012b4",
+                    url = "$DOWNLOADS/Command-App-1.7.14.apk",
                 ),
                 ProductBuild(
                     platform = "Linux desktop",

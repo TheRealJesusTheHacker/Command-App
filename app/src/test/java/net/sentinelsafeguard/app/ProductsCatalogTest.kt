@@ -76,26 +76,33 @@ class ProductsCatalogTest {
         // rides with the row in ProductsCatalog.kt (the
         // Windows build's own window not yet seen open;
         // proof stands on the same-source .deb).
-        // THE ANDROID ROW IS 1.3.3 (2026-11-18 wave) —
-        // Tor incident ROUND 2, superseding 1.3.2 the
-        // same day: the owner's 1.3.2 retest found the
-        // :tor engine EXITED at 0ms; GeckoThread launch
-        // is one-shot, so 1.3.3 adds the recovery ladder
-        // (terminal-state check before any create, Tor
-        // profile wipe, a single automatic :tor process
-        // recycle per open — max 1, no loop — with Tor
-        // space re-entering itself, and trajectory/
-        // forensics evidence on the failure card). The
-        // incident remains open until the owner confirms
+        // THE ANDROID ROW IS 1.3.4 (2026-11-18 wave) —
+        // Tor incident ROUND 3, superseding 1.3.3 the
+        // same day: the owner's 1.3.3 retest ran the
+        // full recovery ladder and BOTH engine
+        // processes died at the identical point
+        // (LIBS_READY → EXITED ~50ms later) with no
+        // profile directory present, exonerating the
+        // profile; so 1.3.4's ladder embeds a startup-
+        // configuration VARIANT MATRIX (V1 profile
+        // directory created before engine start; V2
+        // no -profile argument; V3 V1 + minimal
+        // settings), one variant per :tor process
+        // across the automatic recycles (cap 3), the
+        // winner self-persisting app-version-gated,
+        // evidence appended per attempt. The incident
+        // remains open until the owner confirms
         // Connected on his phone. Conformed to the
-        // lane's verified 1.3.3 table; the byte count
-        // coincides with 1.3.2's — the hash is the
-        // discriminator. (The 1.3.2 row it supersedes
-        // was the Tor prefs-batch incident fix — the
-        // batch dispatched before the engine thread
-        // reached RUNNING and silently parked; and the
-        // 1.3.1 row before that was the Tor bug hunt +
-        // persistent-tabs release.)
+        // lane's verified 1.3.4 table; the byte count
+        // coincides with 1.3.2/1.3.3's — the hash is
+        // the discriminator. (The chain it supersedes:
+        // 1.3.3 was ROUND 2 — the recovery ladder for
+        // the one-shot GeckoThread EXITED at 0ms;
+        // 1.3.2 was the Tor prefs-batch incident fix —
+        // the batch dispatched before the engine
+        // thread reached RUNNING and silently parked;
+        // and the 1.3.1 row before that was the Tor
+        // bug hunt + persistent-tabs release.)
         // THE DESKTOP ROWS ARE 1.1.1 (2026-11-18 wave) —
         // the desktop Tor fix release the owner approved
         // (D-01 .onion gate in the single load funnel,
@@ -110,14 +117,14 @@ class ProductsCatalogTest {
 
         val android = byPlatform["Android"]
         assertNotNull(android)
-        assertEquals("1.3.3", android!!.version)
+        assertEquals("1.3.4", android!!.version)
         assertEquals(209_966_218L, android.sizeBytes)
         assertEquals(
-            "5bee48c17583e782a7a15895d7743a0c8a98ef2c98e3403659ae4ed4ae66e448",
+            "dc17f49ac5f0737ec8e054a9e9b04a02efefe95c4c76c7dd1a8fdabe36f77716",
             android.sha256,
         )
         assertEquals(
-            "https://sentinelsafeguard.net/static/downloads/Ogre-Browser-1.3.3.apk",
+            "https://sentinelsafeguard.net/static/downloads/Ogre-Browser-1.3.4.apk",
             android.url,
         )
 
