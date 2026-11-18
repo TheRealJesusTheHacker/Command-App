@@ -276,7 +276,7 @@ class SocialContractTest {
     fun notificationEndpoints() = runTest {
         val (api, t) = apiWith()
         api.socialNotificationPrefs()
-        api.socialSetNotificationPref("meetings", false)
+        api.socialSetNotificationPref("board", false)
         api.socialNotifications()
         api.socialNotifications(limit = 5)
         assertEquals(
@@ -289,7 +289,7 @@ class SocialContractTest {
             t.requests.map { "${it.method} ${it.path}" },
         )
         val set = bodyOf(t, 1)
-        assertEquals("meetings", set["category"]?.toString()?.trim('"'))
+        assertEquals("board", set["category"]?.toString()?.trim('"'))
         assertEquals("false", set["enabled"]?.toString())
     }
 

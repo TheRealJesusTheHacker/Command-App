@@ -237,8 +237,6 @@
 
     <string name="social_notif_settings_title">Notification settings</string>
     <string name="social_notif_dm_messages">Direct messages</string>
-    <string name="social_notif_dm_calls">Direct message calls</string>
-    <string name="social_notif_meetings">Meetings</string>
     <string name="social_notif_board">Board replies and mentions</string>
     <string name="social_notif_moderation">Reports filed (admins)</string>
     <string name="social_notif_load_failed">Notification settings could not be loaded. Check your connection and try again.</string>

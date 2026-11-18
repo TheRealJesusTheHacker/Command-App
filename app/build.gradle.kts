@@ -382,11 +382,7 @@ android {
         // no canDm, no DM control, the server's hint instead).
         // All rules ride the /api/app/social/* twins and are
         // enforced server-side; notification payloads render
-        // exactly as delivered (never message content). Meetings
-        // and calls have NOT landed server-side (Phase 3) — no
-        // call/meeting UI exists here; the only trace is the
-        // `meetings` toggle on the notification-prefs screen,
-        // which the prefs contract ships. Every Social string is
+        // exactly as delivered (never message content). Every Social string is
         // resource-backed from birth for the full-Spanish pass.
         // Social push kinds (social_dm / social_board /
         // social_report) route to the section on their own
@@ -539,8 +535,22 @@ android {
         // row conforms to the published 1.7.16 build.
         // versionCode 135 steps over 134 so it upgrades
         // in place over 1.7.16.
-        versionCode = 135
-        versionName = "1.7.17"
+        //
+        // 1.7.18: the meetings/calling REMOVAL release
+        // (owner decision 2026-11-18 — the feature is out
+        // of Command entirely and permanently, gone, not
+        // disabled). The server retired the two Social
+        // notification-pref categories the same day; this
+        // build removes the two toggles from the prefs
+        // screen, their strings, and their category
+        // handling: NOTIF_CATEGORIES carries exactly the
+        // three surviving keys and notifPrefs projects any
+        // payload onto them, so an unknown category is
+        // ignored — never rendered, never posted back.
+        // Nothing else changes. versionCode 136 steps
+        // over 135 so it upgrades in place over 1.7.17.
+        versionCode = 136
+        versionName = "1.7.18"
 
         buildConfigField("String", "API_BASE_URL", "\"https://command.sentinelsafeguard.net\"")
         // The CF Access values are deliberately NOT build config

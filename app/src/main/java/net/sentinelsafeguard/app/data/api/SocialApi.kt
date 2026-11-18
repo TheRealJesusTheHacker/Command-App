@@ -16,12 +16,6 @@ import kotlinx.serialization.json.put
  * never policy. A refusal arrives as HTTP 403 {"error": "…"} and
  * surfaces verbatim through callJson (the server's plain words,
  * e.g. the mute and DM-policy sentences, are the UI copy).
- *
- * Meetings/calls have NOT landed server-side (Phase 3 not
- * started): there is deliberately NO call or meeting method
- * here. The only meeting trace in the contract is the
- * `meetings` notification-pref category, carried by
- * [socialNotificationPrefs] / [socialSetNotificationPref].
  */
 
 private fun JsonObject.toBodyS(): String = toString()
@@ -321,8 +315,8 @@ suspend fun SentinelApi.socialRevokeDmException(exceptionId: Int): JsonObject =
 suspend fun SentinelApi.socialNotificationPrefs(): JsonObject =
     callJson("GET", "/api/app/social/notification-prefs")
 
-/** [category] ∈ dm_messages | dm_calls | meetings | board |
- *  moderation (the server's keys; default ON, overrides only). */
+/** [category] ∈ dm_messages | board | moderation (the
+ *  server's keys; default ON, overrides only). */
 suspend fun SentinelApi.socialSetNotificationPref(category: String, enabled: Boolean): JsonObject =
     callJson(
         "POST", "/api/app/social/notification-prefs",

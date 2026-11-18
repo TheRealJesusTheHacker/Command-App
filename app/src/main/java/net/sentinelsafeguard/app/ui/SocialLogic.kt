@@ -457,12 +457,12 @@ object SocialLogic {
 
     // ----- notification prefs -----
 
-    /** The five categories, in the server's order. `meetings`
-     *  ships in the prefs contract even though meetings
-     *  themselves land in Phase 3 — the toggle is the only
-     *  meetings trace in this release, by the brief. */
+    /** The three categories, in the server's order. This list
+     *  IS the whole contract: [notifPrefs] projects any payload
+     *  onto exactly these keys, so a category the app does not
+     *  know is ignored — never rendered, never posted back. */
     val NOTIF_CATEGORIES: List<String> =
-        listOf("dm_messages", "dm_calls", "meetings", "board", "moderation")
+        listOf("dm_messages", "board", "moderation")
 
     /** The moderation category exists only for moderators (the
      *  server refuses it for everyone else — never render a

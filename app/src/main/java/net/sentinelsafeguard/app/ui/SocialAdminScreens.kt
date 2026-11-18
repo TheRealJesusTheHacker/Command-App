@@ -1063,10 +1063,9 @@ private fun SocialDmExceptionsCard(
 // ----- Notification prefs (route social/prefs) -----
 
 /**
- * The five category toggles (GET/POST /notification-prefs). The
- * `meetings` toggle is the ONLY meetings trace in this release —
- * it ships because the prefs contract carries the category;
- * meetings themselves land in Phase 3. The moderation toggle
+ * The category toggles (GET/POST /notification-prefs) —
+ * exactly the server's categories, rendered from
+ * [SocialLogic.visibleNotifCategories]. The moderation toggle
  * renders only for moderators (the server refuses it for
  * everyone else).
  */
@@ -1113,8 +1112,6 @@ fun SocialNotificationPrefsScreen(
                         SocialLogic.visibleNotifCategories(canModerate).forEach { category ->
                             val labelRes = when (category) {
                                 "dm_messages" -> R.string.social_notif_dm_messages
-                                "dm_calls" -> R.string.social_notif_dm_calls
-                                "meetings" -> R.string.social_notif_meetings
                                 "board" -> R.string.social_notif_board
                                 else -> R.string.social_notif_moderation
                             }

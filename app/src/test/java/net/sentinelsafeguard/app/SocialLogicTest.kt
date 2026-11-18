@@ -309,11 +309,11 @@ class SocialLogicTest {
     @Test
     fun notifCategoriesOrderAndModerationGate() {
         assertEquals(
-            listOf("dm_messages", "dm_calls", "meetings", "board", "moderation"),
+            listOf("dm_messages", "board", "moderation"),
             SocialLogic.NOTIF_CATEGORIES,
         )
         assertEquals(
-            listOf("dm_messages", "dm_calls", "meetings", "board"),
+            listOf("dm_messages", "board"),
             SocialLogic.visibleNotifCategories(canModerate = false),
         )
         assertEquals(
@@ -325,12 +325,16 @@ class SocialLogicTest {
     @Test
     fun notifPrefsParseServerCategoryMap() {
         val prefs = SocialLogic.notifPrefs(
-            body("""{"categories":{"dm_messages":true,"dm_calls":false,"meetings":true,"board":true,"moderation":false}}"""),
+            body("""{"categories":{"dm_messages":true,"board":true,"moderation":false,"unknown_category":false}}"""),
         )
         assertEquals(true, prefs["dm_messages"])
-        assertEquals(false, prefs["dm_calls"])
-        assertEquals(true, prefs["meetings"])
+        assertEquals(true, prefs["board"])
         assertEquals(false, prefs["moderation"])
+        // The projection is the whole contract: a category the
+        // app does not know never enters the map — it cannot be
+        // rendered and cannot be posted back.
+        assertEquals(3, prefs.size)
+        assertFalse(prefs.containsKey("unknown_category"))
     }
 
     @Test

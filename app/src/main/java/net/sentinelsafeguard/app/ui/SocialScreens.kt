@@ -74,11 +74,7 @@ import net.sentinelsafeguard.app.ui.theme.SentinelMuted
  * lists by refetch) and stops the moment the screen closes.
  * No other polling exists.
  *
- * Meetings/calls have NOT landed server-side — there is no call
- * or meeting surface here, not even a placeholder; the only
- * trace is the `meetings` toggle on the notification-prefs
- * screen (SocialAdminScreens.kt), which the prefs contract
- * ships. Notification payloads render title/body exactly as
+ * Notification payloads render title/body exactly as
  * delivered — they never carry message content (§17.2).
  */
 
