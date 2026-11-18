@@ -478,8 +478,22 @@ android {
         // the Command Android row conforms to the published
         // 1.7.12 build. versionCode 131 steps over 130 so
         // it upgrades in place over 1.7.12.
-        versionCode = 131
-        versionName = "1.7.13"
+        //
+        // 1.7.14: a DATA-ONLY catalog conform — no behavior
+        // changes. Ogre Browser Android 1.3.3 shipped to
+        // /products mid-wave, superseding 1.3.2 (Tor
+        // incident round 2: the :tor engine was EXITED at
+        // 0ms on the owner's retest and GeckoThread launch
+        // is one-shot, so 1.3.3 adds the recovery ladder —
+        // terminal-state check, profile wipe, a single
+        // :tor process recycle per open, forensics on the
+        // failure card), so the Products catalog's Ogre
+        // Android row carries 1.3.3; the Command Android
+        // row conforms to the published 1.7.13 build.
+        // versionCode 132 steps over 131 so it upgrades in
+        // place over 1.7.13.
+        versionCode = 132
+        versionName = "1.7.14"
 
         buildConfigField("String", "API_BASE_URL", "\"https://command.sentinelsafeguard.net\"")
         // The CF Access values are deliberately NOT build config

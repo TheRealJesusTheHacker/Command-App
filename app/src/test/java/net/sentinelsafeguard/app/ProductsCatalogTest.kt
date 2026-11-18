@@ -76,11 +76,26 @@ class ProductsCatalogTest {
         // rides with the row in ProductsCatalog.kt (the
         // Windows build's own window not yet seen open;
         // proof stands on the same-source .deb).
-        // THE ANDROID ROW IS 1.3.1 — the Tor bug hunt +
-        // persistent-tabs release (tabs persist across
-        // leave/close; private stays ephemeral), conformed
-        // to the lane's verified 1.3.1 table; same byte
-        // count as 1.3.0, different hash.
+        // THE ANDROID ROW IS 1.3.3 (2026-11-18 wave) —
+        // Tor incident ROUND 2, superseding 1.3.2 the
+        // same day: the owner's 1.3.2 retest found the
+        // :tor engine EXITED at 0ms; GeckoThread launch
+        // is one-shot, so 1.3.3 adds the recovery ladder
+        // (terminal-state check before any create, Tor
+        // profile wipe, a single automatic :tor process
+        // recycle per open — max 1, no loop — with Tor
+        // space re-entering itself, and trajectory/
+        // forensics evidence on the failure card). The
+        // incident remains open until the owner confirms
+        // Connected on his phone. Conformed to the
+        // lane's verified 1.3.3 table; the byte count
+        // coincides with 1.3.2's — the hash is the
+        // discriminator. (The 1.3.2 row it supersedes
+        // was the Tor prefs-batch incident fix — the
+        // batch dispatched before the engine thread
+        // reached RUNNING and silently parked; and the
+        // 1.3.1 row before that was the Tor bug hunt +
+        // persistent-tabs release.)
         // THE DESKTOP ROWS ARE 1.1.1 (2026-11-18 wave) —
         // the desktop Tor fix release the owner approved
         // (D-01 .onion gate in the single load funnel,
@@ -95,14 +110,14 @@ class ProductsCatalogTest {
 
         val android = byPlatform["Android"]
         assertNotNull(android)
-        assertEquals("1.3.1", android!!.version)
-        assertEquals(209_949_834L, android.sizeBytes)
+        assertEquals("1.3.3", android!!.version)
+        assertEquals(209_966_218L, android.sizeBytes)
         assertEquals(
-            "0c2a2f0fad9f9d123b0f0047705d5ee62998ed783220ad103e90b36b84b5c8d8",
+            "5bee48c17583e782a7a15895d7743a0c8a98ef2c98e3403659ae4ed4ae66e448",
             android.sha256,
         )
         assertEquals(
-            "https://sentinelsafeguard.net/static/downloads/Ogre-Browser-1.3.1.apk",
+            "https://sentinelsafeguard.net/static/downloads/Ogre-Browser-1.3.3.apk",
             android.url,
         )
 
@@ -168,7 +183,7 @@ class ProductsCatalogTest {
     @Test
     fun displayFormsMatchThePage() {
         // The page's size presentation (decimal MB, one decimal).
-        assertEquals("209.9 MB", ProductsCatalog.formatSize(209_949_834))
+        assertEquals("210.0 MB", ProductsCatalog.formatSize(209_966_218))
         assertEquals("230.4 MB", ProductsCatalog.formatSize(230_397_262))
         assertEquals("4.5 MB", ProductsCatalog.formatSize(4_538_257))
         assertEquals("21.0 MB", ProductsCatalog.formatSize(20_977_565))

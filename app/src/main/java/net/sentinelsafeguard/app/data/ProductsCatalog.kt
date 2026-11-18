@@ -87,6 +87,52 @@ object ProductsCatalog {
         // table; the live page agrees. Same byte count as
         // 1.3.0 (209,949,834), different hash — verified,
         // not a copy error.
+        // ANDROID ROW — 1.3.2 (2026-11-18 wave): the fix
+        // for the on-device Tor failure the owner hit that
+        // morning ("Tor failed — prefs batch did not
+        // answer within 15s"). Root cause proven from the
+        // shipped GeckoView 160 bytecode: the Tor prefs
+        // batch was dispatched before the engine thread
+        // reached RUNNING and the event dispatcher
+        // silently parked it; the fix waits for exact
+        // RUNNING before any dispatch, retries the batch
+        // bounded on timeout, and puts sub-stage timing
+        // on the failure card. Long-standing (present
+        // since 1.2.2), NOT a 1.3.1 regression. Conformed
+        // to the lane's verified 1.3.2 table; the live
+        // page agrees and the shelf Content-Length
+        // matches byte-for-byte (209,966,218); the file
+        // was pull-verified from the public URL. THE
+        // INCIDENT STAYS OPEN until the owner confirms
+        // Tor connects on his phone. (Record:
+        // OGRE-1.3.2-RECORD.md.)
+        // ANDROID ROW — 1.3.3 (2026-11-18, same day —
+        // SUPERSEDES the 1.3.2 row above; shipped while
+        // this catalog wave was in flight): Tor incident
+        // ROUND 2. The owner's 1.3.2 retest failed one
+        // layer deeper — the :tor engine was EXITED at
+        // 0ms. Bytecode verdict: GeckoThread launch is
+        // one-shot — once EXITED the engine can never
+        // restart in-process, and nothing recycled the
+        // :tor process, so every re-entry retried
+        // against a dead engine; prime suspect for the
+        // first exit is the persisted Tor profile
+        // (locks/corruption from processes killed
+        // mid-startup since 1.2.x). 1.3.3 adds the
+        // recovery ladder: terminal-state check before
+        // any create, Tor profile wipe, a single
+        // automatic :tor process recycle per open
+        // (max 1, no loop) with Tor space re-entering
+        // itself, and full trajectory/forensics
+        // evidence on the failure card. Ogre tests
+        // 180/180. Conformed to the lane's verified
+        // 1.3.3 table; the live page agrees and the
+        // shelf Content-Length matches (209,966,218 —
+        // the byte count coincides with 1.3.2's; the
+        // hash is the discriminator). THE INCIDENT
+        // REMAINS OPEN until the owner confirms
+        // Connected on his phone. (Record:
+        // OGRE-1.3.3-RECORD.md.)
         // DESKTOP ROWS — 1.1.1 (2026-11-18 wave): the
         // desktop Tor fix release the owner approved —
         // D-01 .onion gate in the single load funnel
@@ -120,10 +166,10 @@ object ProductsCatalog {
                 ProductBuild(
                     platform = "Android",
                     format = "APK",
-                    version = "1.3.1",
-                    sizeBytes = 209_949_834,
-                    sha256 = "0c2a2f0fad9f9d123b0f0047705d5ee62998ed783220ad103e90b36b84b5c8d8",
-                    url = "$DOWNLOADS/Ogre-Browser-1.3.1.apk",
+                    version = "1.3.3",
+                    sizeBytes = 209_966_218,
+                    sha256 = "5bee48c17583e782a7a15895d7743a0c8a98ef2c98e3403659ae4ed4ae66e448",
+                    url = "$DOWNLOADS/Ogre-Browser-1.3.3.apk",
                 ),
                 ProductBuild(
                     platform = "Linux desktop",
@@ -151,10 +197,10 @@ object ProductsCatalog {
                 ProductBuild(
                     platform = "Android",
                     format = "APK",
-                    version = "1.7.12",
+                    version = "1.7.13",
                     sizeBytes = 4_538_257,
-                    sha256 = "5c01be0f62672902512c91f3c6514efe4c9daa2740fa014710935840d8149ff9",
-                    url = "$DOWNLOADS/Command-App-1.7.12.apk",
+                    sha256 = "5bb8926d944c4f8f987d99de1e49a9fc93cd7fc86169b40dcc02dfcd4fb7832d",
+                    url = "$DOWNLOADS/Command-App-1.7.13.apk",
                 ),
                 ProductBuild(
                     platform = "Linux desktop",
