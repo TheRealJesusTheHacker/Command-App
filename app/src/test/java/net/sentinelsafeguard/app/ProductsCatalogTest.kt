@@ -81,6 +81,14 @@ class ProductsCatalogTest {
         // leave/close; private stays ephemeral), conformed
         // to the lane's verified 1.3.1 table; same byte
         // count as 1.3.0, different hash.
+        // THE DESKTOP ROWS ARE 1.1.1 (2026-11-18 wave) —
+        // the desktop Tor fix release the owner approved
+        // (D-01 .onion gate in the single load funnel,
+        // D-02 WebRTC guard fail-closed for Tor space,
+        // D-03 real SOCKS probe, D-04 session wipe,
+        // D-05 stop/start generation guard), conformed
+        // to the lane's verified 1.1.1 table; the
+        // window-proof caveat carries unchanged.
         val ogre = ProductsCatalog.PRODUCTS.first { it.id == "ogre" }
         assertEquals(3, ogre.builds.size)
         val byPlatform = ogre.builds.associateBy { it.platform }
@@ -100,27 +108,27 @@ class ProductsCatalogTest {
 
         val linux = byPlatform["Linux desktop"]
         assertNotNull(linux)
-        assertEquals("1.1.0", linux!!.version)
-        assertEquals(257_267_552L, linux.sizeBytes)
+        assertEquals("1.1.1", linux!!.version)
+        assertEquals(257_272_156L, linux.sizeBytes)
         assertEquals(
-            "56c4d4e848a93c93066ff9a5da3c5d03d5a7271273014b2a6d1af0e488259fd9",
+            "8af64bbc3c232a5d053cad1e0ef5bb33849456885504ac1eb2522a7cf4f95564",
             linux.sha256,
         )
         assertEquals(
-            "https://sentinelsafeguard.net/static/downloads/Ogre-Browser-Desktop-1.1.0.deb",
+            "https://sentinelsafeguard.net/static/downloads/Ogre-Browser-Desktop-1.1.1.deb",
             linux.url,
         )
 
         val windows = byPlatform["Windows desktop"]
         assertNotNull(windows)
-        assertEquals("1.1.0", windows!!.version)
-        assertEquals(221_100_433L, windows.sizeBytes)
+        assertEquals("1.1.1", windows!!.version)
+        assertEquals(230_397_262L, windows.sizeBytes)
         assertEquals(
-            "9ba20caddff4d439bd03ca8c6958f242fa6712f41e2e68dc1fb1699182293c9d",
+            "da13bb743c7336519ffdd19ec24c2460114ce5df2c275247ae18decae7c3bce9",
             windows.sha256,
         )
         assertEquals(
-            "https://sentinelsafeguard.net/static/downloads/Ogre-Browser-Desktop-1.1.0.exe",
+            "https://sentinelsafeguard.net/static/downloads/Ogre-Browser-Desktop-1.1.1.exe",
             windows.url,
         )
     }
@@ -161,7 +169,7 @@ class ProductsCatalogTest {
     fun displayFormsMatchThePage() {
         // The page's size presentation (decimal MB, one decimal).
         assertEquals("209.9 MB", ProductsCatalog.formatSize(209_949_834))
-        assertEquals("221.1 MB", ProductsCatalog.formatSize(221_100_433))
+        assertEquals("230.4 MB", ProductsCatalog.formatSize(230_397_262))
         assertEquals("4.5 MB", ProductsCatalog.formatSize(4_538_257))
         assertEquals("21.0 MB", ProductsCatalog.formatSize(20_977_565))
         assertEquals("48.0 MB", ProductsCatalog.formatSize(48_003_584))

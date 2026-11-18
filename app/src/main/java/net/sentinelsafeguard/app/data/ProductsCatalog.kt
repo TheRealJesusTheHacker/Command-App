@@ -87,6 +87,31 @@ object ProductsCatalog {
         // table; the live page agrees. Same byte count as
         // 1.3.0 (209,949,834), different hash — verified,
         // not a copy error.
+        // DESKTOP ROWS — 1.1.1 (2026-11-18 wave): the
+        // desktop Tor fix release the owner approved —
+        // D-01 .onion gate in the single load funnel
+        // (proven live on the packaged .deb: an onion
+        // address in a normal tab routes to Tor space,
+        // never loads direct), D-02 WebRTC guard
+        // fail-closed for Tor space (applied only on
+        // set + read-back of the guard; failure closes
+        // the session), D-03 real SOCKS probe before
+        // engine start, D-04 session-dir wipe on exit,
+        // D-05 stop/start generation guard. Desktop
+        // suite 122/122. Conformed to the lane's
+        // verified 1.1.1 table; the live page agrees
+        // (header: "Current builds as of November 18,
+        // 2026") and the shelf Content-Lengths match
+        // byte-for-byte (257,272,156 / 230,397,262);
+        // both files pull-verified from the public
+        // URLs. The window-proof caveat above CARRIES
+        // UNCHANGED for the 1.1.1 Windows build: its
+        // own window has not yet been seen open — Wine
+        // cannot render it in that environment; the
+        // page-load proof stands on the same-source
+        // .deb; a launch on the owner's TUF closes
+        // that proof. (Record: OGRE-DESKTOP-1.1.1-
+        // RECORD.md.)
         Product(
             id = "ogre",
             name = "Ogre Browser",
@@ -103,18 +128,18 @@ object ProductsCatalog {
                 ProductBuild(
                     platform = "Linux desktop",
                     format = ".deb package",
-                    version = "1.1.0",
-                    sizeBytes = 257_267_552,
-                    sha256 = "56c4d4e848a93c93066ff9a5da3c5d03d5a7271273014b2a6d1af0e488259fd9",
-                    url = "$DOWNLOADS/Ogre-Browser-Desktop-1.1.0.deb",
+                    version = "1.1.1",
+                    sizeBytes = 257_272_156,
+                    sha256 = "8af64bbc3c232a5d053cad1e0ef5bb33849456885504ac1eb2522a7cf4f95564",
+                    url = "$DOWNLOADS/Ogre-Browser-Desktop-1.1.1.deb",
                 ),
                 ProductBuild(
                     platform = "Windows desktop",
                     format = ".exe installer",
-                    version = "1.1.0",
-                    sizeBytes = 221_100_433,
-                    sha256 = "9ba20caddff4d439bd03ca8c6958f242fa6712f41e2e68dc1fb1699182293c9d",
-                    url = "$DOWNLOADS/Ogre-Browser-Desktop-1.1.0.exe",
+                    version = "1.1.1",
+                    sizeBytes = 230_397_262,
+                    sha256 = "da13bb743c7336519ffdd19ec24c2460114ce5df2c275247ae18decae7c3bce9",
+                    url = "$DOWNLOADS/Ogre-Browser-Desktop-1.1.1.exe",
                 ),
             ),
         ),
@@ -126,10 +151,10 @@ object ProductsCatalog {
                 ProductBuild(
                     platform = "Android",
                     format = "APK",
-                    version = "1.7.11",
+                    version = "1.7.12",
                     sizeBytes = 4_538_257,
-                    sha256 = "be8db1c1c849085267d5c7444fc54bce79838d7b13d2787b80fd0c439e00b3b6",
-                    url = "$DOWNLOADS/Command-App-1.7.11.apk",
+                    sha256 = "5c01be0f62672902512c91f3c6514efe4c9daa2740fa014710935840d8149ff9",
+                    url = "$DOWNLOADS/Command-App-1.7.12.apk",
                 ),
                 ProductBuild(
                     platform = "Linux desktop",

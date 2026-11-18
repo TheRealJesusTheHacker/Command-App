@@ -468,8 +468,18 @@ android {
         // conforms to the published 1.7.11 build.
         // versionCode 130 steps over 129 so it upgrades in
         // place over 1.7.11.
-        versionCode = 130
-        versionName = "1.7.12"
+        //
+        // 1.7.13: a DATA-ONLY catalog conform — no behavior
+        // changes. Ogre Browser Desktop 1.1.1 shipped to
+        // /products (the desktop Tor fix release: D-01
+        // .onion gate, D-02 WebRTC fail-closed, D-03–D-05),
+        // so the Products catalog's Ogre Desktop rows carry
+        // 1.1.1 (the window-proof caveat carries unchanged);
+        // the Command Android row conforms to the published
+        // 1.7.12 build. versionCode 131 steps over 130 so
+        // it upgrades in place over 1.7.12.
+        versionCode = 131
+        versionName = "1.7.13"
 
         buildConfigField("String", "API_BASE_URL", "\"https://command.sentinelsafeguard.net\"")
         // The CF Access values are deliberately NOT build config
