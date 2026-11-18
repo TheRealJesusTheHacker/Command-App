@@ -155,12 +155,47 @@ object ProductsCatalog {
         // 1.3.4 table; the live page agrees and the
         // shelf Content-Length matches (209,966,218 —
         // the byte count coincides with 1.3.2/1.3.3's;
-        // the hash is the discriminator). THE INCIDENT
-        // REMAINS OPEN until the owner confirms
-        // Connected on his phone — his retest may see
-        // Tor space restart a few times as the matrix
-        // advances; those are variants advancing, not
-        // crashes. (Record: OGRE-1.3.4-RECORD.md.)
+        // the hash is the discriminator). (Record:
+        // OGRE-1.3.4-RECORD.md.)
+        // CLOSURE — corrected in the 1.7.16 wave (as
+        // shipped in 1.7.15 this block still read
+        // "THE INCIDENT REMAINS OPEN until the owner
+        // confirms Connected on his phone"): the
+        // owner CONFIRMED Tor Connected on his phone
+        // 2026-11-18 ~10:10 CT (screenshot, "Tor
+        // connected" header), with the Tor Project
+        // checker confirming at ~10:12 CT
+        // ("Congratulations. This browser is
+        // configured to use Tor") — the FIRST
+        // confirmed on-device Tor connection in the
+        // browser's history. The round-3 variant
+        // matrix found the working startup
+        // configuration, which self-persists. THE
+        // INCIDENT IS CLOSED.
+        // ANDROID ROW — 1.3.5 (2026-11-18, same day —
+        // SUPERSEDES the 1.3.4 row above): the owner's
+        // TOOLBAR build — a dedicated Favorites star
+        // button beside the shield and a 3-dot menu
+        // holding Favorites, Settings, and About, in
+        // both normal and Tor spaces (in Tor space
+        // Favorites opens a read-only in-space list;
+        // Settings/About return to the main window).
+        // Chrome only — Tor logic untouched, and Tor
+        // stays CLOSED on the 1.3.4 proof (closure
+        // note above); by the 1.3.4 design the
+        // persisted winning variant resets on the
+        // version step, so the first Tor open after
+        // updating re-walks the search and re-persists
+        // the winner under 1.3.5 — restarts on that
+        // first open are variants advancing, not
+        // crashes. Ogre suite 214/214. Conformed to
+        // the Live lane's verified 1.3.5 table; the
+        // live page agrees and the shelf
+        // Content-Length matches (209,966,218 — the
+        // byte count coincides with 1.3.2/1.3.3/
+        // 1.3.4's; the hash is the discriminator);
+        // the file was pull-verified from the public
+        // URL. (Record: OGRE-1.3.5-RECORD.md.)
         // DESKTOP ROWS — 1.1.1 (2026-11-18 wave): the
         // desktop Tor fix release the owner approved —
         // D-01 .onion gate in the single load funnel
@@ -194,10 +229,10 @@ object ProductsCatalog {
                 ProductBuild(
                     platform = "Android",
                     format = "APK",
-                    version = "1.3.4",
+                    version = "1.3.5",
                     sizeBytes = 209_966_218,
-                    sha256 = "dc17f49ac5f0737ec8e054a9e9b04a02efefe95c4c76c7dd1a8fdabe36f77716",
-                    url = "$DOWNLOADS/Ogre-Browser-1.3.4.apk",
+                    sha256 = "0324143048349bc00a144590b842484a3589fb5c6465177b89d6a0f742be5da3",
+                    url = "$DOWNLOADS/Ogre-Browser-1.3.5.apk",
                 ),
                 ProductBuild(
                     platform = "Linux desktop",
@@ -225,10 +260,10 @@ object ProductsCatalog {
                 ProductBuild(
                     platform = "Android",
                     format = "APK",
-                    version = "1.7.14",
+                    version = "1.7.15",
                     sizeBytes = 4_538_257,
-                    sha256 = "5382c94715952190b32b0e7a23bc9f3f5044c2c9f3ff5b23d6a583b7559012b4",
-                    url = "$DOWNLOADS/Command-App-1.7.14.apk",
+                    sha256 = "a57a12f86c50f01406c811588f7d2cd606b40c1455d93060aa89fe7471153841",
+                    url = "$DOWNLOADS/Command-App-1.7.15.apk",
                 ),
                 ProductBuild(
                     platform = "Linux desktop",
