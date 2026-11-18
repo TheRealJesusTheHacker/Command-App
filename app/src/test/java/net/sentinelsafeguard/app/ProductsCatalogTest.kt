@@ -76,20 +76,25 @@ class ProductsCatalogTest {
         // rides with the row in ProductsCatalog.kt (the
         // Windows build's own window not yet seen open;
         // proof stands on the same-source .deb).
+        // THE ANDROID ROW IS 1.3.1 — the Tor bug hunt +
+        // persistent-tabs release (tabs persist across
+        // leave/close; private stays ephemeral), conformed
+        // to the lane's verified 1.3.1 table; same byte
+        // count as 1.3.0, different hash.
         val ogre = ProductsCatalog.PRODUCTS.first { it.id == "ogre" }
         assertEquals(3, ogre.builds.size)
         val byPlatform = ogre.builds.associateBy { it.platform }
 
         val android = byPlatform["Android"]
         assertNotNull(android)
-        assertEquals("1.3.0", android!!.version)
+        assertEquals("1.3.1", android!!.version)
         assertEquals(209_949_834L, android.sizeBytes)
         assertEquals(
-            "e658e27b3880241bbd231f6ddff12ba4b68d980fc8e803982c47812ce912742c",
+            "0c2a2f0fad9f9d123b0f0047705d5ee62998ed783220ad103e90b36b84b5c8d8",
             android.sha256,
         )
         assertEquals(
-            "https://sentinelsafeguard.net/static/downloads/Ogre-Browser-1.3.0.apk",
+            "https://sentinelsafeguard.net/static/downloads/Ogre-Browser-1.3.1.apk",
             android.url,
         )
 
@@ -157,7 +162,7 @@ class ProductsCatalogTest {
         // The page's size presentation (decimal MB, one decimal).
         assertEquals("209.9 MB", ProductsCatalog.formatSize(209_949_834))
         assertEquals("221.1 MB", ProductsCatalog.formatSize(221_100_433))
-        assertEquals("4.5 MB", ProductsCatalog.formatSize(4_542_353))
+        assertEquals("4.5 MB", ProductsCatalog.formatSize(4_538_257))
         assertEquals("21.0 MB", ProductsCatalog.formatSize(20_977_565))
         assertEquals("48.0 MB", ProductsCatalog.formatSize(48_003_584))
         // The page's hash presentation: 16 hex chars + ellipsis;

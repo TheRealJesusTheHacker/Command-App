@@ -79,6 +79,14 @@ object ProductsCatalog {
         // page-load proof stands on the same-source .deb. A
         // launch on the owner's TUF closes that last proof.
         // (Record: OGRE-1.3.0-RECORD.md §5.)
+        // ANDROID ROW — 1.3.1 (2026-11-17, later wave): the
+        // Tor bug hunt + persistent-tabs release the owner
+        // ordered — tabs now persist across leave/close
+        // (normal and Tor; private stays ephemeral by
+        // design). Conformed to the lane's verified 1.3.1
+        // table; the live page agrees. Same byte count as
+        // 1.3.0 (209,949,834), different hash — verified,
+        // not a copy error.
         Product(
             id = "ogre",
             name = "Ogre Browser",
@@ -87,10 +95,10 @@ object ProductsCatalog {
                 ProductBuild(
                     platform = "Android",
                     format = "APK",
-                    version = "1.3.0",
+                    version = "1.3.1",
                     sizeBytes = 209_949_834,
-                    sha256 = "e658e27b3880241bbd231f6ddff12ba4b68d980fc8e803982c47812ce912742c",
-                    url = "$DOWNLOADS/Ogre-Browser-1.3.0.apk",
+                    sha256 = "0c2a2f0fad9f9d123b0f0047705d5ee62998ed783220ad103e90b36b84b5c8d8",
+                    url = "$DOWNLOADS/Ogre-Browser-1.3.1.apk",
                 ),
                 ProductBuild(
                     platform = "Linux desktop",
@@ -118,10 +126,10 @@ object ProductsCatalog {
                 ProductBuild(
                     platform = "Android",
                     format = "APK",
-                    version = "1.7.10",
-                    sizeBytes = 4_542_353,
-                    sha256 = "3e7883c2dbc11077f50261000dd58ef2e942c89050beae537dc42babded16386",
-                    url = "$DOWNLOADS/Command-App-1.7.10.apk",
+                    version = "1.7.11",
+                    sizeBytes = 4_538_257,
+                    sha256 = "be8db1c1c849085267d5c7444fc54bce79838d7b13d2787b80fd0c439e00b3b6",
+                    url = "$DOWNLOADS/Command-App-1.7.11.apk",
                 ),
                 ProductBuild(
                     platform = "Linux desktop",
