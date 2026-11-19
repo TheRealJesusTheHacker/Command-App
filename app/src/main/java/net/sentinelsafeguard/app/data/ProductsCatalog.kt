@@ -417,6 +417,54 @@ object ProductsCatalog {
         // stands on the same-source .deb; a launch
         // on the owner's TUF closes that proof.
         // (Site commit f1aac1d.)
+        // DESKTOP ROWS — 1.5.0 (2026-11-19 wave —
+        // SUPERSEDES the 1.4.0 rows above): PARITY
+        // RELEASE D, "Blocking depth II" — cosmetic
+        // filtering: 47,201 compiled rules (generic +
+        // host-scoped hides, style rules, procedural
+        // chains) applied in-page including to
+        // dynamically inserted content, gated per-site
+        // by Shields; cosmetic hides counted as their
+        // own labeled Shields-panel row ("Page
+        // elements hidden (cosmetic)"), never inside
+        // the blocked count. Desktop suite 246/246
+        // (17 new CosmeticFiltering150 pins). The
+        // REAL-PAGE PROOF on the packaged .deb was
+        // an A/B against 1.4.0: a list-target element
+        // visible under 1.4.0 (display=flex, height
+        // 250) rendered hidden under 1.5.0
+        // (display=none, height 0); a dynamically
+        // inserted element hidden too; a control
+        // element untouched. Shipped source e7154af —
+        // DISCLOSURE: the implementation commit
+        // (1fa45b8) bumped the project version but
+        // left packageVersion at "1.4.0"; the
+        // packaging gate caught it, the mis-stamped
+        // first package build was discarded
+        // unshipped, and a one-line fix (e7154af) is
+        // the shipped tree. With D the DESKTOP
+        // PARITY PROGRAM (A–D) is COMPLETE: the
+        // About delta list now holds only the named
+        // remainder — NF-2 find-in-page match count
+        // (the program's one true engine-block), the
+        // NF-1 residuals (scriptlets, dynamic
+        // filtering, redirect/csp options, deep
+        // procedural chains — counted and named,
+        // never faked), the Tor fingerprint line
+        // shared with Android, no background-media
+        // service, and the credential-storage
+        // honesty note. Conformed to the Product
+        // Repos lane's verified 1.5.0 table; the
+        // live page data agrees and the shelf
+        // Content-Lengths match byte-for-byte
+        // (260,552,272 / 214,315,872). The
+        // window-proof caveat CARRIES UNCHANGED for
+        // the 1.5.0 Windows build: its own window
+        // has never been seen open — Wine cannot
+        // render it in that environment; the
+        // page-load proof stands on the same-source
+        // .deb; a launch on the owner's TUF closes
+        // that proof. (Site commit 7a48547.)
         Product(
             id = "ogre",
             name = "Ogre Browser",
@@ -433,18 +481,18 @@ object ProductsCatalog {
                 ProductBuild(
                     platform = "Linux desktop",
                     format = ".deb package",
-                    version = "1.4.0",
-                    sizeBytes = 260_053_272,
-                    sha256 = "2d3db5126d1a8ff3a55bfa10b376157a0a0a3c9fd80c11bace1ff2727e0c60e7",
-                    url = "$DOWNLOADS/Ogre-Browser-Desktop-1.4.0.deb",
+                    version = "1.5.0",
+                    sizeBytes = 260_552_272,
+                    sha256 = "10bd8d784f0b9e07ba93c4455a2c3ac709b78c524d148a0cf239d2055ccb70dc",
+                    url = "$DOWNLOADS/Ogre-Browser-Desktop-1.5.0.deb",
                 ),
                 ProductBuild(
                     platform = "Windows desktop",
                     format = ".exe installer",
-                    version = "1.4.0",
-                    sizeBytes = 213_834_065,
-                    sha256 = "d57af6fc3af4163d9bdc08cca1b6b5c75bfa1f5e1ee9722dfc9bf62f6e227004",
-                    url = "$DOWNLOADS/Ogre-Browser-Desktop-1.4.0.exe",
+                    version = "1.5.0",
+                    sizeBytes = 214_315_872,
+                    sha256 = "ef6caa1e7993751f4ee2d6f9ae9e0e635b15f540646bbe03d4daf214e9f033db",
+                    url = "$DOWNLOADS/Ogre-Browser-Desktop-1.5.0.exe",
                 ),
             ),
         ),
@@ -456,10 +504,10 @@ object ProductsCatalog {
                 ProductBuild(
                     platform = "Android",
                     format = "APK",
-                    version = "1.7.22",
+                    version = "1.7.23",
                     sizeBytes = 4_538_257,
-                    sha256 = "7dee7af09bc57f22ca9ae2988a25bfe3e3a0cf6dded06f029d62143e4cf452fe",
-                    url = "$DOWNLOADS/Command-App-1.7.22.apk",
+                    sha256 = "ba73800c0fe6942e0b2f1f59404172dda55a72593c22709dcaf82888aa32d2ba",
+                    url = "$DOWNLOADS/Command-App-1.7.23.apk",
                 ),
                 ProductBuild(
                     platform = "Linux desktop",

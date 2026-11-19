@@ -135,28 +135,55 @@ class ProductsCatalogTest {
         // silently parked; and the 1.3.1 row before
         // that was the Tor bug hunt + persistent-tabs
         // release.)
-        // THE DESKTOP ROWS ARE 1.4.0 (2026-11-19 wave) —
-        // PARITY RELEASE C, "Blocking depth I": NF-1
-        // decomposition step one — 134,170 scoped
-        // network rules compiled from the bundled
-        // uBO 1.76.0 lists (path/type/party/domain/
-        // method scoping, exceptions at the same
-        // granularity, important-precedence; the
-        // 99,790-host list kept as fast path with
-        // scoped exceptions honored over it),
-        // query-parameter stripping (click-id set +
-        // utm_ family + 232 removeparam directives),
-        // Sec-GPC on every request, fingerprinting
-        // and cryptomining shield categories; desktop
-        // suite 229/229 and the real-page proof was
-        // discriminative (the proof-server log shows
-        // Sec-GPC sent where 1.3.0 sent none; a script
-        // covered only by path-scoped rules blocked
-        // while a control script loaded, shield solid
-        // at badge 2), conformed to the lane's
-        // verified 1.4.0 table.
-        // (The chain it supersedes: 1.3.0 was PARITY
-        // RELEASE B, "Session & Home parity" — audit
+        // THE DESKTOP ROWS ARE 1.5.0 (2026-11-19 wave) —
+        // PARITY RELEASE D, "Blocking depth II": cosmetic
+        // filtering — 47,201 compiled rules (generic +
+        // host-scoped hides, style rules, procedural
+        // chains) applied in-page including to dynamically
+        // inserted content, gated per-site by Shields;
+        // cosmetic hides counted as their own labeled
+        // Shields-panel row ("Page elements hidden
+        // (cosmetic)"), never inside the blocked count;
+        // desktop suite 246/246 (17 new
+        // CosmeticFiltering150 pins) and the real-page
+        // proof was an A/B against 1.4.0 on the packaged
+        // .deb (a list-target element visible under 1.4.0
+        // — display=flex, height 250 — rendered hidden
+        // under 1.5.0 — display=none, height 0; a
+        // dynamically inserted element hidden too; a
+        // control element untouched), conformed to the
+        // lane's verified 1.5.0 table. Shipped source
+        // e7154af: the implementation commit (1fa45b8)
+        // bumped the project version but left
+        // packageVersion at "1.4.0"; the packaging gate
+        // caught it, the mis-stamped first package build
+        // was discarded unshipped, and a one-line fix is
+        // the shipped tree. With D the Desktop Parity
+        // Program (A–D) is COMPLETE — the About delta
+        // list holds only the named remainder: NF-2
+        // find-in-page match count (the program's one
+        // true engine-block), the NF-1 residuals
+        // (scriptlets, dynamic filtering, redirect/csp
+        // options, deep procedural chains — counted and
+        // named, never faked), the Tor fingerprint line
+        // shared with Android, no background-media
+        // service, and the credential-storage honesty
+        // note.
+        // (The chain it supersedes: 1.4.0 was PARITY
+        // RELEASE C, "Blocking depth I" — NF-1
+        // decomposition step one: 134,170 scoped network
+        // rules compiled from the bundled uBO 1.76.0
+        // lists (path/type/party/domain/method scoping,
+        // exceptions at the same granularity,
+        // important-precedence; the 99,790-host list
+        // kept as fast path with scoped exceptions
+        // honored over it), query-parameter stripping
+        // (click-id set + utm_ family + 232 removeparam
+        // directives), Sec-GPC on every request,
+        // fingerprinting and cryptomining shield
+        // categories; desktop suite 229/229 and the
+        // real-page proof discriminative; 1.3.0 was
+        // PARITY RELEASE B, "Session & Home parity" — audit
         // item 5 tab persistence (NORMAL+TOR tabs
         // persist and restore; PRIVATE proven never to
         // reach the session file at byte level;
@@ -211,27 +238,27 @@ class ProductsCatalogTest {
 
         val linux = byPlatform["Linux desktop"]
         assertNotNull(linux)
-        assertEquals("1.4.0", linux!!.version)
-        assertEquals(260_053_272L, linux.sizeBytes)
+        assertEquals("1.5.0", linux!!.version)
+        assertEquals(260_552_272L, linux.sizeBytes)
         assertEquals(
-            "2d3db5126d1a8ff3a55bfa10b376157a0a0a3c9fd80c11bace1ff2727e0c60e7",
+            "10bd8d784f0b9e07ba93c4455a2c3ac709b78c524d148a0cf239d2055ccb70dc",
             linux.sha256,
         )
         assertEquals(
-            "https://sentinelsafeguard.net/static/downloads/Ogre-Browser-Desktop-1.4.0.deb",
+            "https://sentinelsafeguard.net/static/downloads/Ogre-Browser-Desktop-1.5.0.deb",
             linux.url,
         )
 
         val windows = byPlatform["Windows desktop"]
         assertNotNull(windows)
-        assertEquals("1.4.0", windows!!.version)
-        assertEquals(213_834_065L, windows.sizeBytes)
+        assertEquals("1.5.0", windows!!.version)
+        assertEquals(214_315_872L, windows.sizeBytes)
         assertEquals(
-            "d57af6fc3af4163d9bdc08cca1b6b5c75bfa1f5e1ee9722dfc9bf62f6e227004",
+            "ef6caa1e7993751f4ee2d6f9ae9e0e635b15f540646bbe03d4daf214e9f033db",
             windows.sha256,
         )
         assertEquals(
-            "https://sentinelsafeguard.net/static/downloads/Ogre-Browser-Desktop-1.4.0.exe",
+            "https://sentinelsafeguard.net/static/downloads/Ogre-Browser-Desktop-1.5.0.exe",
             windows.url,
         )
     }
@@ -272,8 +299,8 @@ class ProductsCatalogTest {
     fun displayFormsMatchThePage() {
         // The page's size presentation (decimal MB, one decimal).
         assertEquals("210.0 MB", ProductsCatalog.formatSize(209_986_698))
-        assertEquals("260.1 MB", ProductsCatalog.formatSize(260_053_272))
-        assertEquals("213.8 MB", ProductsCatalog.formatSize(213_834_065))
+        assertEquals("260.6 MB", ProductsCatalog.formatSize(260_552_272))
+        assertEquals("214.3 MB", ProductsCatalog.formatSize(214_315_872))
         assertEquals("4.5 MB", ProductsCatalog.formatSize(4_538_257))
         assertEquals("21.0 MB", ProductsCatalog.formatSize(20_977_565))
         assertEquals("48.0 MB", ProductsCatalog.formatSize(48_003_584))

@@ -610,8 +610,22 @@ android {
         // 1.4.0; the Command Android row conforms to the
         // published 1.7.22 build. versionCode 141 steps
         // over 140 so it upgrades in place over 1.7.22.
-        versionCode = 141
-        versionName = "1.7.23"
+        //
+        // 1.7.24: a DATA-ONLY catalog conform — no behavior
+        // changes. Ogre Browser Desktop 1.5.0 shipped to
+        // /products (Parity Release D, "Blocking depth II":
+        // cosmetic filtering — 47,201 compiled rules
+        // applied in-page including to dynamically
+        // inserted content, gated per-site by Shields,
+        // cosmetic hides counted as their own labeled
+        // Shields-panel row; the Desktop Parity Program
+        // (A–D) is complete), so the Products catalog's
+        // Ogre Desktop rows carry 1.5.0; the Command
+        // Android row conforms to the published 1.7.23
+        // build. versionCode 142 steps over 141 so it
+        // upgrades in place over 1.7.23.
+        versionCode = 142
+        versionName = "1.7.24"
 
         buildConfigField("String", "API_BASE_URL", "\"https://command.sentinelsafeguard.net\"")
         // The CF Access values are deliberately NOT build config
