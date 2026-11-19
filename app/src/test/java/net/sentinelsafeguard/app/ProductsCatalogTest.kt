@@ -124,14 +124,19 @@ class ProductsCatalogTest {
         // silently parked; and the 1.3.1 row before
         // that was the Tor bug hunt + persistent-tabs
         // release.)
-        // THE DESKTOP ROWS ARE 1.1.1 (2026-11-18 wave) —
-        // the desktop Tor fix release the owner approved
-        // (D-01 .onion gate in the single load funnel,
-        // D-02 WebRTC guard fail-closed for Tor space,
-        // D-03 real SOCKS probe, D-04 session wipe,
-        // D-05 stop/start generation guard), conformed
-        // to the lane's verified 1.1.1 table; the
-        // window-proof caveat carries unchanged.
+        // THE DESKTOP ROWS ARE 1.1.2 (2026-11-18 wave) —
+        // ICON UNIFICATION: the desktop/Windows icon is
+        // now the phone icon exactly (the .deb's
+        // installed icon pixel-diff 0.0; the .exe's icon
+        // frame byte-identical to ogre-icon-256.png),
+        // conformed to the lane's verified 1.1.2 table;
+        // it carries forward 1.1.1, the desktop Tor fix
+        // release the owner approved (D-01 .onion gate
+        // in the single load funnel, D-02 WebRTC guard
+        // fail-closed for Tor space, D-03 real SOCKS
+        // probe, D-04 session wipe, D-05 stop/start
+        // generation guard); the window-proof caveat
+        // carries unchanged.
         val ogre = ProductsCatalog.PRODUCTS.first { it.id == "ogre" }
         assertEquals(3, ogre.builds.size)
         val byPlatform = ogre.builds.associateBy { it.platform }
@@ -151,27 +156,27 @@ class ProductsCatalogTest {
 
         val linux = byPlatform["Linux desktop"]
         assertNotNull(linux)
-        assertEquals("1.1.1", linux!!.version)
-        assertEquals(257_272_156L, linux.sizeBytes)
+        assertEquals("1.1.2", linux!!.version)
+        assertEquals(257_823_652L, linux.sizeBytes)
         assertEquals(
-            "8af64bbc3c232a5d053cad1e0ef5bb33849456885504ac1eb2522a7cf4f95564",
+            "3a7d1da6958f9aff15eb31df8331c8dc61e656009bb9b76c134106e7f010b7cf",
             linux.sha256,
         )
         assertEquals(
-            "https://sentinelsafeguard.net/static/downloads/Ogre-Browser-Desktop-1.1.1.deb",
+            "https://sentinelsafeguard.net/static/downloads/Ogre-Browser-Desktop-1.1.2.deb",
             linux.url,
         )
 
         val windows = byPlatform["Windows desktop"]
         assertNotNull(windows)
-        assertEquals("1.1.1", windows!!.version)
-        assertEquals(230_397_262L, windows.sizeBytes)
+        assertEquals("1.1.2", windows!!.version)
+        assertEquals(230_717_932L, windows.sizeBytes)
         assertEquals(
-            "da13bb743c7336519ffdd19ec24c2460114ce5df2c275247ae18decae7c3bce9",
+            "800353e4179b671666b412980b1a7ff14068390b37d18bb96b3b7527956645cf",
             windows.sha256,
         )
         assertEquals(
-            "https://sentinelsafeguard.net/static/downloads/Ogre-Browser-Desktop-1.1.1.exe",
+            "https://sentinelsafeguard.net/static/downloads/Ogre-Browser-Desktop-1.1.2.exe",
             windows.url,
         )
     }
@@ -212,7 +217,7 @@ class ProductsCatalogTest {
     fun displayFormsMatchThePage() {
         // The page's size presentation (decimal MB, one decimal).
         assertEquals("210.0 MB", ProductsCatalog.formatSize(209_986_698))
-        assertEquals("230.4 MB", ProductsCatalog.formatSize(230_397_262))
+        assertEquals("230.7 MB", ProductsCatalog.formatSize(230_717_932))
         assertEquals("4.5 MB", ProductsCatalog.formatSize(4_538_257))
         assertEquals("21.0 MB", ProductsCatalog.formatSize(20_977_565))
         assertEquals("48.0 MB", ProductsCatalog.formatSize(48_003_584))
