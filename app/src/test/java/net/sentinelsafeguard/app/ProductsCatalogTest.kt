@@ -135,26 +135,45 @@ class ProductsCatalogTest {
         // silently parked; and the 1.3.1 row before
         // that was the Tor bug hunt + persistent-tabs
         // release.)
-        // THE DESKTOP ROWS ARE 1.3.0 (2026-11-18 wave) —
-        // PARITY RELEASE B, "Session & Home parity":
-        // audit item 5 tab persistence (NORMAL+TOR tabs
+        // THE DESKTOP ROWS ARE 1.4.0 (2026-11-19 wave) —
+        // PARITY RELEASE C, "Blocking depth I": NF-1
+        // decomposition step one — 134,170 scoped
+        // network rules compiled from the bundled
+        // uBO 1.76.0 lists (path/type/party/domain/
+        // method scoping, exceptions at the same
+        // granularity, important-precedence; the
+        // 99,790-host list kept as fast path with
+        // scoped exceptions honored over it),
+        // query-parameter stripping (click-id set +
+        // utm_ family + 232 removeparam directives),
+        // Sec-GPC on every request, fingerprinting
+        // and cryptomining shield categories; desktop
+        // suite 229/229 and the real-page proof was
+        // discriminative (the proof-server log shows
+        // Sec-GPC sent where 1.3.0 sent none; a script
+        // covered only by path-scoped rules blocked
+        // while a control script loaded, shield solid
+        // at badge 2), conformed to the lane's
+        // verified 1.4.0 table.
+        // (The chain it supersedes: 1.3.0 was PARITY
+        // RELEASE B, "Session & Home parity" — audit
+        // item 5 tab persistence (NORMAL+TOR tabs
         // persist and restore; PRIVATE proven never to
         // reach the session file at byte level;
         // clear-on-exit governance wired), item 4 Home
         // favorites section (the favorites bar
-        // deliberately kept — removing a working surface
-        // would break the owner's standard), item 8
-        // tile-form quick actions on both homes (the Tor
-        // home excludes History — Tor writes none), item
-        // 10 dismissible Home default-browser banner,
-        // and the Tor bootstrap deadline aligned
-        // 120 s → 90 s; desktop suite 209/209 and the
-        // real-page proof passed including a
-        // kill-and-relaunch session restore (the proof
-        // also caught a dark-on-dark banner defect
-        // pre-ship, fixed inside the release),
-        // conformed to the lane's verified 1.3.0 table.
-        // (The chain it supersedes: 1.2.0 was PARITY
+        // deliberately kept — removing a working
+        // surface would break the owner's standard),
+        // item 8 tile-form quick actions on both homes
+        // (the Tor home excludes History — Tor writes
+        // none), item 10 dismissible Home
+        // default-browser banner, and the Tor
+        // bootstrap deadline aligned 120 s → 90 s;
+        // desktop suite 209/209 and the real-page
+        // proof passed including a kill-and-relaunch
+        // session restore (the proof also caught a
+        // dark-on-dark banner defect pre-ship, fixed
+        // inside the release); 1.2.0 was PARITY
         // RELEASE A, "Chrome parity" — Slice 0 re-sync
         // to the Android 1.3.6 source line (bab2aae) and
         // audit items 1–3 (navigation star in both
@@ -192,27 +211,27 @@ class ProductsCatalogTest {
 
         val linux = byPlatform["Linux desktop"]
         assertNotNull(linux)
-        assertEquals("1.3.0", linux!!.version)
-        assertEquals(257_947_312L, linux.sizeBytes)
+        assertEquals("1.4.0", linux!!.version)
+        assertEquals(260_053_272L, linux.sizeBytes)
         assertEquals(
-            "019a9101c43abe818a64f4dd37e59b4d9a800c19983c7b361e93b42d356819ab",
+            "2d3db5126d1a8ff3a55bfa10b376157a0a0a3c9fd80c11bace1ff2727e0c60e7",
             linux.sha256,
         )
         assertEquals(
-            "https://sentinelsafeguard.net/static/downloads/Ogre-Browser-Desktop-1.3.0.deb",
+            "https://sentinelsafeguard.net/static/downloads/Ogre-Browser-Desktop-1.4.0.deb",
             linux.url,
         )
 
         val windows = byPlatform["Windows desktop"]
         assertNotNull(windows)
-        assertEquals("1.3.0", windows!!.version)
-        assertEquals(211_693_544L, windows.sizeBytes)
+        assertEquals("1.4.0", windows!!.version)
+        assertEquals(213_834_065L, windows.sizeBytes)
         assertEquals(
-            "234eaa94145e356b9070443b3b9e552f062f5659b94dd009cde866fc5374ee3c",
+            "d57af6fc3af4163d9bdc08cca1b6b5c75bfa1f5e1ee9722dfc9bf62f6e227004",
             windows.sha256,
         )
         assertEquals(
-            "https://sentinelsafeguard.net/static/downloads/Ogre-Browser-Desktop-1.3.0.exe",
+            "https://sentinelsafeguard.net/static/downloads/Ogre-Browser-Desktop-1.4.0.exe",
             windows.url,
         )
     }
@@ -253,8 +272,8 @@ class ProductsCatalogTest {
     fun displayFormsMatchThePage() {
         // The page's size presentation (decimal MB, one decimal).
         assertEquals("210.0 MB", ProductsCatalog.formatSize(209_986_698))
-        assertEquals("257.9 MB", ProductsCatalog.formatSize(257_918_808))
-        assertEquals("211.7 MB", ProductsCatalog.formatSize(211_655_201))
+        assertEquals("260.1 MB", ProductsCatalog.formatSize(260_053_272))
+        assertEquals("213.8 MB", ProductsCatalog.formatSize(213_834_065))
         assertEquals("4.5 MB", ProductsCatalog.formatSize(4_538_257))
         assertEquals("21.0 MB", ProductsCatalog.formatSize(20_977_565))
         assertEquals("48.0 MB", ProductsCatalog.formatSize(48_003_584))

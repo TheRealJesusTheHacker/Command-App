@@ -383,6 +383,40 @@ object ProductsCatalog {
         // owner's TUF closes that proof. (Site commit
         // 62e5148; record: OGRE-DESKTOP-1.3.0-
         // RECORD.md.)
+        // DESKTOP ROWS — 1.4.0 (2026-11-19 wave —
+        // SUPERSEDES the 1.3.0 rows above): PARITY
+        // RELEASE C, "Blocking depth I" — NF-1
+        // decomposition step one: 134,170 scoped
+        // network rules compiled from the bundled
+        // uBO 1.76.0 lists (path/type/party/domain/
+        // method scoping, exceptions at the same
+        // granularity, important-precedence; the
+        // 99,790-host list kept as fast path with
+        // scoped exceptions honored over it),
+        // query-parameter stripping (the click-id
+        // set + the utm_ family + 232 removeparam
+        // directives), Sec-GPC sent on every
+        // request, and the fingerprinting and
+        // cryptomining shield categories. Desktop
+        // suite 229/229. The REAL-PAGE PROOF was
+        // DISCRIMINATIVE: the proof-server log shows
+        // Sec-GPC sent where 1.3.0 sent none, and a
+        // script covered only by path-scoped rules
+        // was blocked while a control script loaded
+        // — the shield solid at badge 2. Conformed
+        // to the Product Repos lane's verified
+        // 1.4.0 table; the live page data agrees
+        // and the shelf Content-Lengths match
+        // byte-for-byte (260,053,272 /
+        // 213,834,065); both files pull-verified
+        // from the public URLs. The window-proof
+        // caveat CARRIES UNCHANGED for the 1.4.0
+        // Windows build: its own window has never
+        // been seen open — Wine cannot render it in
+        // that environment; the page-load proof
+        // stands on the same-source .deb; a launch
+        // on the owner's TUF closes that proof.
+        // (Site commit f1aac1d.)
         Product(
             id = "ogre",
             name = "Ogre Browser",
@@ -399,18 +433,18 @@ object ProductsCatalog {
                 ProductBuild(
                     platform = "Linux desktop",
                     format = ".deb package",
-                    version = "1.3.0",
-                    sizeBytes = 257_947_312,
-                    sha256 = "019a9101c43abe818a64f4dd37e59b4d9a800c19983c7b361e93b42d356819ab",
-                    url = "$DOWNLOADS/Ogre-Browser-Desktop-1.3.0.deb",
+                    version = "1.4.0",
+                    sizeBytes = 260_053_272,
+                    sha256 = "2d3db5126d1a8ff3a55bfa10b376157a0a0a3c9fd80c11bace1ff2727e0c60e7",
+                    url = "$DOWNLOADS/Ogre-Browser-Desktop-1.4.0.deb",
                 ),
                 ProductBuild(
                     platform = "Windows desktop",
                     format = ".exe installer",
-                    version = "1.3.0",
-                    sizeBytes = 211_693_544,
-                    sha256 = "234eaa94145e356b9070443b3b9e552f062f5659b94dd009cde866fc5374ee3c",
-                    url = "$DOWNLOADS/Ogre-Browser-Desktop-1.3.0.exe",
+                    version = "1.4.0",
+                    sizeBytes = 213_834_065,
+                    sha256 = "d57af6fc3af4163d9bdc08cca1b6b5c75bfa1f5e1ee9722dfc9bf62f6e227004",
+                    url = "$DOWNLOADS/Ogre-Browser-Desktop-1.4.0.exe",
                 ),
             ),
         ),
@@ -422,10 +456,10 @@ object ProductsCatalog {
                 ProductBuild(
                     platform = "Android",
                     format = "APK",
-                    version = "1.7.21",
+                    version = "1.7.22",
                     sizeBytes = 4_538_257,
-                    sha256 = "16f8279b64efd66c99a2ae4ec5d4bb45dc32c76fb52e5648b2f05b0ad8873cd1",
-                    url = "$DOWNLOADS/Command-App-1.7.21.apk",
+                    sha256 = "7dee7af09bc57f22ca9ae2988a25bfe3e3a0cf6dded06f029d62143e4cf452fe",
+                    url = "$DOWNLOADS/Command-App-1.7.22.apk",
                 ),
                 ProductBuild(
                     platform = "Linux desktop",
