@@ -135,26 +135,33 @@ class ProductsCatalogTest {
         // silently parked; and the 1.3.1 row before
         // that was the Tor bug hunt + persistent-tabs
         // release.)
-        // THE DESKTOP ROWS ARE 1.2.0 (2026-11-18 wave) —
-        // PARITY RELEASE A, "Chrome parity": Slice 0
-        // re-syncs the desktop's shared snapshot to the
-        // Android 1.3.6 source line (bab2aae) and audit
-        // items 1–3 close — the navigation star stands
-        // in BOTH windows (the old toggle star gone),
-        // the main menu follows the phone's order (the
-        // desktop's Reopen/Zoom entries deliberately
-        // kept), the Tor window gained the star and the
-        // full menu with an in-space read-only Favorites
-        // surface loading through Tor, the emerald
-        // shield face comes from the shared ChromeLogic
-        // in both windows (outline at rest, solid when
-        // blocking), and Favorites carries two tabs with
-        // the eight bundled Recommendation links (ES
-        // "Recomendaciones"); desktop suite 192/192 and
-        // the real-page proof passed on the packaged
-        // .deb (shield flipped solid with badge "1"),
-        // conformed to the lane's verified 1.2.0 table.
-        // (The chain it supersedes: 1.1.2 was ICON
+        // THE DESKTOP ROWS ARE 1.3.0 (2026-11-18 wave) —
+        // PARITY RELEASE B, "Session & Home parity":
+        // audit item 5 tab persistence (NORMAL+TOR tabs
+        // persist and restore; PRIVATE proven never to
+        // reach the session file at byte level;
+        // clear-on-exit governance wired), item 4 Home
+        // favorites section (the favorites bar
+        // deliberately kept — removing a working surface
+        // would break the owner's standard), item 8
+        // tile-form quick actions on both homes (the Tor
+        // home excludes History — Tor writes none), item
+        // 10 dismissible Home default-browser banner,
+        // and the Tor bootstrap deadline aligned
+        // 120 s → 90 s; desktop suite 209/209 and the
+        // real-page proof passed including a
+        // kill-and-relaunch session restore (the proof
+        // also caught a dark-on-dark banner defect
+        // pre-ship, fixed inside the release),
+        // conformed to the lane's verified 1.3.0 table.
+        // (The chain it supersedes: 1.2.0 was PARITY
+        // RELEASE A, "Chrome parity" — Slice 0 re-sync
+        // to the Android 1.3.6 source line (bab2aae) and
+        // audit items 1–3 (navigation star in both
+        // windows, menu in the phone's order, emerald
+        // shield face from the shared ChromeLogic,
+        // two-tab Favorites with the Recommendation
+        // links); 1.1.2 was ICON
         // UNIFICATION — the desktop/Windows icon became
         // the phone icon exactly (the .deb's installed
         // icon pixel-diff 0.0; the .exe's icon frame
@@ -185,27 +192,27 @@ class ProductsCatalogTest {
 
         val linux = byPlatform["Linux desktop"]
         assertNotNull(linux)
-        assertEquals("1.2.0", linux!!.version)
-        assertEquals(257_918_808L, linux.sizeBytes)
+        assertEquals("1.3.0", linux!!.version)
+        assertEquals(257_947_312L, linux.sizeBytes)
         assertEquals(
-            "8abb8d2b64c08c55ab4371d386945b270bff6a7d76c798cd11a586156e80bc1d",
+            "019a9101c43abe818a64f4dd37e59b4d9a800c19983c7b361e93b42d356819ab",
             linux.sha256,
         )
         assertEquals(
-            "https://sentinelsafeguard.net/static/downloads/Ogre-Browser-Desktop-1.2.0.deb",
+            "https://sentinelsafeguard.net/static/downloads/Ogre-Browser-Desktop-1.3.0.deb",
             linux.url,
         )
 
         val windows = byPlatform["Windows desktop"]
         assertNotNull(windows)
-        assertEquals("1.2.0", windows!!.version)
-        assertEquals(211_655_201L, windows.sizeBytes)
+        assertEquals("1.3.0", windows!!.version)
+        assertEquals(211_693_544L, windows.sizeBytes)
         assertEquals(
-            "8b57bb629aeebd0dc2c81e7bcc33c9877a81815e949692dfbad923e19a5e776b",
+            "234eaa94145e356b9070443b3b9e552f062f5659b94dd009cde866fc5374ee3c",
             windows.sha256,
         )
         assertEquals(
-            "https://sentinelsafeguard.net/static/downloads/Ogre-Browser-Desktop-1.2.0.exe",
+            "https://sentinelsafeguard.net/static/downloads/Ogre-Browser-Desktop-1.3.0.exe",
             windows.url,
         )
     }
