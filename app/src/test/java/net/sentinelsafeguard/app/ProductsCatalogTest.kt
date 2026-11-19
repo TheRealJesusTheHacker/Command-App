@@ -135,19 +135,37 @@ class ProductsCatalogTest {
         // silently parked; and the 1.3.1 row before
         // that was the Tor bug hunt + persistent-tabs
         // release.)
-        // THE DESKTOP ROWS ARE 1.1.2 (2026-11-18 wave) —
-        // ICON UNIFICATION: the desktop/Windows icon is
-        // now the phone icon exactly (the .deb's
-        // installed icon pixel-diff 0.0; the .exe's icon
-        // frame byte-identical to ogre-icon-256.png),
-        // conformed to the lane's verified 1.1.2 table;
-        // it carries forward 1.1.1, the desktop Tor fix
-        // release the owner approved (D-01 .onion gate
-        // in the single load funnel, D-02 WebRTC guard
-        // fail-closed for Tor space, D-03 real SOCKS
-        // probe, D-04 session wipe, D-05 stop/start
-        // generation guard); the window-proof caveat
-        // carries unchanged.
+        // THE DESKTOP ROWS ARE 1.2.0 (2026-11-18 wave) —
+        // PARITY RELEASE A, "Chrome parity": Slice 0
+        // re-syncs the desktop's shared snapshot to the
+        // Android 1.3.6 source line (bab2aae) and audit
+        // items 1–3 close — the navigation star stands
+        // in BOTH windows (the old toggle star gone),
+        // the main menu follows the phone's order (the
+        // desktop's Reopen/Zoom entries deliberately
+        // kept), the Tor window gained the star and the
+        // full menu with an in-space read-only Favorites
+        // surface loading through Tor, the emerald
+        // shield face comes from the shared ChromeLogic
+        // in both windows (outline at rest, solid when
+        // blocking), and Favorites carries two tabs with
+        // the eight bundled Recommendation links (ES
+        // "Recomendaciones"); desktop suite 192/192 and
+        // the real-page proof passed on the packaged
+        // .deb (shield flipped solid with badge "1"),
+        // conformed to the lane's verified 1.2.0 table.
+        // (The chain it supersedes: 1.1.2 was ICON
+        // UNIFICATION — the desktop/Windows icon became
+        // the phone icon exactly (the .deb's installed
+        // icon pixel-diff 0.0; the .exe's icon frame
+        // byte-identical to ogre-icon-256.png); 1.1.1 was
+        // the desktop Tor fix release the owner approved
+        // (D-01 .onion gate in the single load funnel,
+        // D-02 WebRTC guard fail-closed for Tor space,
+        // D-03 real SOCKS probe, D-04 session wipe, D-05
+        // stop/start generation guard).) The window-proof
+        // caveat carries unchanged: the Windows build's
+        // own window has never been seen open.
         val ogre = ProductsCatalog.PRODUCTS.first { it.id == "ogre" }
         assertEquals(3, ogre.builds.size)
         val byPlatform = ogre.builds.associateBy { it.platform }
@@ -167,27 +185,27 @@ class ProductsCatalogTest {
 
         val linux = byPlatform["Linux desktop"]
         assertNotNull(linux)
-        assertEquals("1.1.2", linux!!.version)
-        assertEquals(257_823_652L, linux.sizeBytes)
+        assertEquals("1.2.0", linux!!.version)
+        assertEquals(257_918_808L, linux.sizeBytes)
         assertEquals(
-            "3a7d1da6958f9aff15eb31df8331c8dc61e656009bb9b76c134106e7f010b7cf",
+            "8abb8d2b64c08c55ab4371d386945b270bff6a7d76c798cd11a586156e80bc1d",
             linux.sha256,
         )
         assertEquals(
-            "https://sentinelsafeguard.net/static/downloads/Ogre-Browser-Desktop-1.1.2.deb",
+            "https://sentinelsafeguard.net/static/downloads/Ogre-Browser-Desktop-1.2.0.deb",
             linux.url,
         )
 
         val windows = byPlatform["Windows desktop"]
         assertNotNull(windows)
-        assertEquals("1.1.2", windows!!.version)
-        assertEquals(230_717_932L, windows.sizeBytes)
+        assertEquals("1.2.0", windows!!.version)
+        assertEquals(211_655_201L, windows.sizeBytes)
         assertEquals(
-            "800353e4179b671666b412980b1a7ff14068390b37d18bb96b3b7527956645cf",
+            "8b57bb629aeebd0dc2c81e7bcc33c9877a81815e949692dfbad923e19a5e776b",
             windows.sha256,
         )
         assertEquals(
-            "https://sentinelsafeguard.net/static/downloads/Ogre-Browser-Desktop-1.1.2.exe",
+            "https://sentinelsafeguard.net/static/downloads/Ogre-Browser-Desktop-1.2.0.exe",
             windows.url,
         )
     }
@@ -228,7 +246,8 @@ class ProductsCatalogTest {
     fun displayFormsMatchThePage() {
         // The page's size presentation (decimal MB, one decimal).
         assertEquals("210.0 MB", ProductsCatalog.formatSize(209_986_698))
-        assertEquals("230.7 MB", ProductsCatalog.formatSize(230_717_932))
+        assertEquals("257.9 MB", ProductsCatalog.formatSize(257_918_808))
+        assertEquals("211.7 MB", ProductsCatalog.formatSize(211_655_201))
         assertEquals("4.5 MB", ProductsCatalog.formatSize(4_538_257))
         assertEquals("21.0 MB", ProductsCatalog.formatSize(20_977_565))
         assertEquals("48.0 MB", ProductsCatalog.formatSize(48_003_584))

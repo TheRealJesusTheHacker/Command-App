@@ -303,6 +303,48 @@ object ProductsCatalog {
         // page-load proof stands on the same-source
         // .deb; a launch on the owner's TUF closes
         // that proof.
+        // DESKTOP ROWS — 1.2.0 (2026-11-18 wave —
+        // SUPERSEDES the 1.1.2 rows above): PARITY
+        // RELEASE A, "Chrome parity". Slice 0 re-syncs
+        // the desktop's shared snapshot to the Android
+        // 1.3.6 source line (bab2aae); audit items 1–3
+        // closed: the navigation star stands in BOTH
+        // windows (the old toggle star is gone), the
+        // main menu follows the phone's order (the
+        // desktop's Reopen/Zoom entries deliberately
+        // kept), the Tor window gained the star and
+        // the full menu — with an in-space read-only
+        // Favorites surface loading through Tor and
+        // Settings/About handed to the main window
+        // over a sequenced surface channel; the
+        // emerald shield face comes from the shared
+        // ChromeLogic in both windows (emerald outline
+        // at rest, solid emerald when blocking, bound
+        // to the blocked-count condition); Favorites
+        // carries two tabs, the second holding the
+        // eight bundled Recommendation links (ES
+        // "Recomendaciones"). Desktop suite 192/192
+        // (9 new ChromeParity120Test pins render-
+        // checking both windows). The REAL-PAGE PROOF
+        // PASSED on the packaged .deb: Home rendered
+        // with the emerald outline shield, the star,
+        // and the 3-dot menu; a locally served page
+        // loaded through the omnibox; the shield
+        // flipped SOLID emerald with badge "1" — the
+        // active-state binding working live.
+        // Conformed to the Product Repos lane's
+        // verified 1.2.0 table; the live page agrees
+        // and the shelf Content-Lengths match
+        // byte-for-byte (257,918,808 / 211,655,201);
+        // both files pull-verified from the public
+        // URLs. The window-proof caveat CARRIES
+        // UNCHANGED for the 1.2.0 Windows build: its
+        // own window has never been seen open — Wine
+        // cannot render it in that environment; the
+        // page-load proof stands on the same-source
+        // .deb; a launch on the owner's TUF closes
+        // that proof. (Site commit 73ce30c; record:
+        // OGRE-DESKTOP-1.2.0-RECORD.md.)
         Product(
             id = "ogre",
             name = "Ogre Browser",
@@ -319,18 +361,18 @@ object ProductsCatalog {
                 ProductBuild(
                     platform = "Linux desktop",
                     format = ".deb package",
-                    version = "1.1.2",
-                    sizeBytes = 257_823_652,
-                    sha256 = "3a7d1da6958f9aff15eb31df8331c8dc61e656009bb9b76c134106e7f010b7cf",
-                    url = "$DOWNLOADS/Ogre-Browser-Desktop-1.1.2.deb",
+                    version = "1.2.0",
+                    sizeBytes = 257_918_808,
+                    sha256 = "8abb8d2b64c08c55ab4371d386945b270bff6a7d76c798cd11a586156e80bc1d",
+                    url = "$DOWNLOADS/Ogre-Browser-Desktop-1.2.0.deb",
                 ),
                 ProductBuild(
                     platform = "Windows desktop",
                     format = ".exe installer",
-                    version = "1.1.2",
-                    sizeBytes = 230_717_932,
-                    sha256 = "800353e4179b671666b412980b1a7ff14068390b37d18bb96b3b7527956645cf",
-                    url = "$DOWNLOADS/Ogre-Browser-Desktop-1.1.2.exe",
+                    version = "1.2.0",
+                    sizeBytes = 211_655_201,
+                    sha256 = "8b57bb629aeebd0dc2c81e7bcc33c9877a81815e949692dfbad923e19a5e776b",
+                    url = "$DOWNLOADS/Ogre-Browser-Desktop-1.2.0.exe",
                 ),
             ),
         ),
@@ -342,10 +384,10 @@ object ProductsCatalog {
                 ProductBuild(
                     platform = "Android",
                     format = "APK",
-                    version = "1.7.19",
+                    version = "1.7.20",
                     sizeBytes = 4_538_257,
-                    sha256 = "b1695cabf9e92deef12056dfba999896c7e2141c545620782c10120cb4754181",
-                    url = "$DOWNLOADS/Command-App-1.7.19.apk",
+                    sha256 = "2a232902b6421ef8bee2b8c3ca432593df27df0092320d6219c37e53591f6ce0",
+                    url = "$DOWNLOADS/Command-App-1.7.20.apk",
                 ),
                 ProductBuild(
                     platform = "Linux desktop",
