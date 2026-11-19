@@ -230,6 +230,34 @@ object ProductsCatalog {
         // pull-verified from the public URL. (Spec:
         // OGRE-1.3.6-SPEC.md; record:
         // OGRE-1.3.6-RECORD.md.)
+        // ANDROID ROW — 1.3.7 (2026-11-18, same day —
+        // SUPERSEDES the 1.3.6 row above): the TOR-SPACE
+        // CHROME fix. The owner reported Tor space
+        // showed a stripped UI — URL bar and a new-tab
+        // button only: no shield, no star, no menu, no
+        // Settings. Root cause: Tor space's toolbar was
+        // a separate hand-maintained copy (TorAddressBar)
+        // whose menu carried only 3 of the 10 spec
+        // entries, with no route at all to History,
+        // Downloads, or Clear browsing data. The fix is
+        // STRUCTURAL: the copy is deleted — both spaces
+        // now render one shared SentinelChromeBar driven
+        // by the pinned model, so the spaces cannot
+        // diverge again. 8 new TorChromeTest pins lock
+        // the ten menu entries, menu identity across
+        // spaces, and button composition in both spaces.
+        // Ogre suite 231/231. Conformed to the Product
+        // Repos lane's verified 1.3.7 table; the live
+        // page agrees and the shelf Content-Length
+        // matches (209,986,698 — the byte count
+        // coincides with 1.3.6's; the hash is the
+        // discriminator); the file was pull-verified
+        // from the public URL. The Ogre-Browser catalog
+        // pair was rebuilt in the same ship under the
+        // currency rule (combined HEAD bca01cd). Tor
+        // connectivity itself was never in question —
+        // the incident stays CLOSED on the 1.3.4 proof.
+        // (Site commit 377b9cc.)
         // DESKTOP ROWS — 1.1.1 (2026-11-18 wave): the
         // desktop Tor fix release the owner approved —
         // D-01 .onion gate in the single load funnel
@@ -283,10 +311,10 @@ object ProductsCatalog {
                 ProductBuild(
                     platform = "Android",
                     format = "APK",
-                    version = "1.3.6",
+                    version = "1.3.7",
                     sizeBytes = 209_986_698,
-                    sha256 = "ab7d94dc0b27b9a52df95b635aee77b447272ab5e6910f9d356a812001c4d187",
-                    url = "$DOWNLOADS/Ogre-Browser-1.3.6.apk",
+                    sha256 = "a793cbe84b34e5cf270d07f59e83cf02047162cd89dfd17b2414cf1479128bf5",
+                    url = "$DOWNLOADS/Ogre-Browser-1.3.7.apk",
                 ),
                 ProductBuild(
                     platform = "Linux desktop",
@@ -314,10 +342,10 @@ object ProductsCatalog {
                 ProductBuild(
                     platform = "Android",
                     format = "APK",
-                    version = "1.7.18",
+                    version = "1.7.19",
                     sizeBytes = 4_538_257,
-                    sha256 = "bc66a594c7a6ec338fd2290ee4501341f8811ca6547e53ab6b45c329524a006b",
-                    url = "$DOWNLOADS/Command-App-1.7.18.apk",
+                    sha256 = "b1695cabf9e92deef12056dfba999896c7e2141c545620782c10120cb4754181",
+                    url = "$DOWNLOADS/Command-App-1.7.19.apk",
                 ),
                 ProductBuild(
                     platform = "Linux desktop",

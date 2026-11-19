@@ -76,24 +76,35 @@ class ProductsCatalogTest {
         // rides with the row in ProductsCatalog.kt (the
         // Windows build's own window not yet seen open;
         // proof stands on the same-source .deb).
-        // THE ANDROID ROW IS 1.3.6 (2026-11-18 wave) —
-        // the owner's ICON COLOR build, superseding
-        // 1.3.5 the same day: the 3-dot menu button
-        // emerald green, the shield an emerald OUTLINE
-        // at rest and SOLID emerald when active (bound
-        // to the existing blocked-count condition;
-        // #00E676 lineage), PLUS the Recommendation
-        // tab inside Favorites carrying eight bundled,
-        // non-editable Sentinel links (main site,
-        // /products, /trust, Command, Academy, demo,
-        // Yelp, Sentinel Mail at
+        // THE ANDROID ROW IS 1.3.7 (2026-11-18 wave) —
+        // the TOR-SPACE CHROME fix, superseding 1.3.6
+        // the same day: Tor space's toolbar was a
+        // separate hand-maintained copy (TorAddressBar)
+        // whose menu carried only 3 of the 10 spec
+        // entries, with no route at all to History,
+        // Downloads, or Clear browsing data; the copy
+        // is deleted and both spaces now render one
+        // shared SentinelChromeBar driven by the
+        // pinned model, so the spaces cannot diverge
+        // again (8 new TorChromeTest pins on the Ogre
+        // side; Ogre suite 231/231). Conformed to the
+        // Product Repos lane's verified 1.3.7 table;
+        // the byte count is UNCHANGED from 1.3.6
+        // (209,986,698), the hash is the
+        // discriminator.
+        // (The chain it supersedes: 1.3.6 was the
+        // owner's ICON COLOR build — the 3-dot menu
+        // button emerald green, the shield an emerald
+        // OUTLINE at rest and SOLID emerald when
+        // active (bound to the existing blocked-count
+        // condition; #00E676 lineage), PLUS the
+        // Recommendation tab inside Favorites carrying
+        // eight bundled, non-editable Sentinel links
+        // (main site, /products, /trust, Command,
+        // Academy, demo, Yelp, Sentinel Mail at
         // https://mail.sentinelsafeguard.net); both
-        // spaces, chrome only, Tor logic untouched.
-        // Conformed to the Product Repos lane's
-        // verified 1.3.6 table; the byte count is NEW
-        // (209,986,698 — the 1.3.2–1.3.5 coincidence
-        // is broken), the hash is the discriminator.
-        // (The chain it supersedes: 1.3.5 was the
+        // spaces, chrome only, Tor logic untouched;
+        // 1.3.5 was the
         // owner's TOOLBAR build — a dedicated
         // Favorites star button beside the shield and
         // a 3-dot menu holding Favorites, Settings,
@@ -143,14 +154,14 @@ class ProductsCatalogTest {
 
         val android = byPlatform["Android"]
         assertNotNull(android)
-        assertEquals("1.3.6", android!!.version)
+        assertEquals("1.3.7", android!!.version)
         assertEquals(209_986_698L, android.sizeBytes)
         assertEquals(
-            "ab7d94dc0b27b9a52df95b635aee77b447272ab5e6910f9d356a812001c4d187",
+            "a793cbe84b34e5cf270d07f59e83cf02047162cd89dfd17b2414cf1479128bf5",
             android.sha256,
         )
         assertEquals(
-            "https://sentinelsafeguard.net/static/downloads/Ogre-Browser-1.3.6.apk",
+            "https://sentinelsafeguard.net/static/downloads/Ogre-Browser-1.3.7.apk",
             android.url,
         )
 

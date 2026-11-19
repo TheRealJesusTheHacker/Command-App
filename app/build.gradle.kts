@@ -559,8 +559,19 @@ android {
         // Command Android row conforms to the published
         // 1.7.18 build. versionCode 137 steps over 136 so
         // it upgrades in place over 1.7.18.
-        versionCode = 137
-        versionName = "1.7.19"
+        //
+        // 1.7.20: a DATA-ONLY catalog conform — no behavior
+        // changes. Ogre Browser Android 1.3.7 shipped to
+        // /products (the Tor-space chrome fix: the separate
+        // hand-maintained Tor toolbar copy is deleted and
+        // both spaces now render one shared
+        // SentinelChromeBar), so the Products catalog's
+        // Ogre Android row carries 1.3.7; the Command
+        // Android row conforms to the published 1.7.19
+        // build. versionCode 138 steps over 137 so it
+        // upgrades in place over 1.7.19.
+        versionCode = 138
+        versionName = "1.7.20"
 
         buildConfigField("String", "API_BASE_URL", "\"https://command.sentinelsafeguard.net\"")
         // The CF Access values are deliberately NOT build config
