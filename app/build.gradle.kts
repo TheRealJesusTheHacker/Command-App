@@ -640,8 +640,24 @@ android {
         // conforms to the published 1.7.24 build.
         // versionCode 143 steps over 142 so it upgrades
         // in place over 1.7.24.
-        versionCode = 143
-        versionName = "1.7.25"
+        //
+        // 1.7.26: the PRODUCTS surface is REMOVED — the
+        // owner's order (2026-11-20): the public download
+        // catalog lives on the public site only; Command
+        // does not carry a second place to download the
+        // same builds. Surface AND dead code go, the
+        // 1.7.18 standard: both shells' Products nav
+        // entries, the Products screen and its routes,
+        // data/ProductsCatalog.kt (catalog data + the
+        // openableUrl gate), the products_* strings, and
+        // the nav icon. The app's self-update channel
+        // (GET /api/app/version) is untouched — it was
+        // never the Products surface. Everything else is
+        // behavior-identical to 1.7.25. versionCode 144
+        // steps over 143 so it upgrades in place over
+        // 1.7.25.
+        versionCode = 144
+        versionName = "1.7.26"
 
         buildConfigField("String", "API_BASE_URL", "\"https://command.sentinelsafeguard.net\"")
         // The CF Access values are deliberately NOT build config

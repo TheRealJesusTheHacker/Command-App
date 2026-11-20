@@ -156,25 +156,25 @@ class ContractPhase9Test {
     // ---- Role shapes: the three drawers ----
 
     @Test
-    fun portalShellIsExactlyTheFourteenWebViewsInOrder() {
+    fun portalShellIsExactlyTheThirteenWebViewsInOrder() {
         // SOCIAL-177: the web portal gained `social` ("The
         // Board") in its Messages & Alerts run at production
         // head 178 — the mirror follows the shell it mirrors.
-        // PRODUCTS-179: `products` ("Products") joins the same
-        // run after The Board — the public download catalog is
-        // public information on this shell too (owner's order,
-        // 2026-11-17).
+        // PRODUCTS-REMOVED (1.7.26): the Products surface is
+        // gone from both shells on the owner's order — the
+        // public download catalog lives on the public site
+        // only, not inside Command.
         assertEquals(
             listOf(
                 "My Profile", "Progress", "History", "Your Documents",
                 "My Files & Packets", "Messages", "Critical Alert",
-                "The Board", "Products",
+                "The Board",
                 "My Sign-offs", "Contracts & Reports", "Knowledge",
                 "Status Board", "Feedback & Referrals",
             ),
             MirrorNav.PORTAL_VIEWS.map { it.label },
         )
-        assertEquals(14, MirrorNav.PORTAL_VIEWS.map { it.key }.distinct().size)
+        assertEquals(13, MirrorNav.PORTAL_VIEWS.map { it.key }.distinct().size)
         assertEquals("portal_profile", MirrorNav.portalLandingKey())
         // No placeholder survives anywhere in the nav structure.
         assertTrue(MirrorNav.PORTAL_VIEWS.all { it.phase == null })
@@ -189,11 +189,11 @@ class ContractPhase9Test {
         val keys = groups.flatMap { it.views }.map { it.key }
         assertEquals(MirrorNav.STAFF_KEYS, keys.toSet())
         // SOCIAL-177: 8 — the web's STAFF_VIEWS carries `social`.
-        // PRODUCTS-179: 9 — `products` joins the subset (the
-        // public catalog is public for staff too).
-        assertEquals(9, keys.size)
+        // PRODUCTS-REMOVED (1.7.26): `products` left the subset
+        // with the surface — absent, not merely disabled.
+        assertEquals(8, keys.size)
         assertTrue("social" in keys)
-        assertTrue("products" in keys)
+        assertFalse("products" in keys)
         // My Schedule is present; the full Schedule view is absent.
         assertTrue("myschedule" in keys)
         assertFalse("schedule" in keys)

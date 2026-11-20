@@ -77,10 +77,6 @@ object MirrorNav {
                 // SOCIAL-177: The Board — the web shell seats
                 // `social` in this same staff group.
                 MirrorView("social", "The Board"),
-                // PRODUCTS-179: the public download catalog —
-                // public information, seated with the team's
-                // own surfaces; every shell carries it.
-                MirrorView("products", "Products"),
             )
         ),
         MirrorGroup(
@@ -192,9 +188,6 @@ object MirrorNav {
             // SOCIAL-177: the web's STAFF_VIEWS carries `social` —
             // staff-role sessions get the full Social section.
             "social",
-            // PRODUCTS-179: the catalog is public information —
-            // staff-role sessions carry it like every shell.
-            "products",
         )
 
     /** The portal shell (spec §2.1, Phase 9): client-structure
@@ -214,9 +207,6 @@ object MirrorNav {
         // DMs + the people directory, nothing staff-side. The web
         // seats it in this same "Messages & Alerts" run.
         MirrorView("social", "The Board"),
-        // PRODUCTS-179: the public download catalog — clients
-        // see the same published builds as everyone else.
-        MirrorView("products", "Products"),
         MirrorView("portal_signoffs", "My Sign-offs"),
         MirrorView("portal_contracts", "Contracts & Reports"),
         MirrorView("portal_knowledge", "Knowledge"),
@@ -428,7 +418,6 @@ fun mirrorViewIcon(key: String): Int = when (key) {
     "newsdesk" -> R.drawable.ic_nav_newsdesk
     "reviews" -> R.drawable.ic_nav_reviews
     "social" -> R.drawable.ic_nav_social
-    "products" -> R.drawable.ic_nav_products
     "law" -> R.drawable.ic_nav_law
     "knowledge" -> R.drawable.ic_nav_knowledge
     "archive" -> R.drawable.ic_nav_archive
@@ -519,7 +508,6 @@ object MirrorCopy {
         "newsdesk" to "The desk behind Sentinel News on the public site — drafts live here, automation-filed stories arrive already published, and anything live can be unpublished with a tap.",
         "reviews" to "Client reviews submitted through one-time review-request links. A review appears on the public website only when you publish it here — pending and hidden reviews are never exported.",
         "social" to "Board posts, groups and direct messages for the whole workspace.",
-        "products" to "Sentinel’s apps and desktop editions — the same builds published on the Sentinel Safeguard products page.",
         "b3money" to "Build quotes from the price book, convert unbilled work to draft invoices, review purchase drafts, and work the payment board. Automations create DRAFTS only — nothing is sent or ordered.",
         "b4etax" to "The tax-year pack (invoices, expenses, mileage, payments, summary PDF) and Firm Pulse profit rollups. Figures are computed live from Command records, America/Chicago.",
         "b3ops" to "Subcontractor assignments, one-time secrets, client one-pagers, portal tips and the review showcase.",
