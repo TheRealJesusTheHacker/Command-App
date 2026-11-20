@@ -624,8 +624,24 @@ android {
         // Android row conforms to the published 1.7.23
         // build. versionCode 142 steps over 141 so it
         // upgrades in place over 1.7.23.
-        versionCode = 142
-        versionName = "1.7.24"
+        //
+        // 1.7.25: ROUTE-PLANNING native — the client
+        // Locations editor (address form + Latitude/
+        // Longitude fields, the coordinate status line,
+        // Fill-from-address riding the geocode twin, and
+        // the provenance send-rules: untouched pair
+        // omitted, fill asserts 'auto', hand edit records
+        // 'manual', deliberate clear sent as the clear)
+        // and the Day route planner surface (date pick,
+        // stops in payload order, mapped/unmapped counts,
+        // the payload's own mapNote/method/driveNote)
+        // against the live /api/app twins (migration head
+        // 181). The Products catalog's Command Android row
+        // conforms to the published 1.7.24 build.
+        // versionCode 143 steps over 142 so it upgrades
+        // in place over 1.7.24.
+        versionCode = 143
+        versionName = "1.7.25"
 
         buildConfigField("String", "API_BASE_URL", "\"https://command.sentinelsafeguard.net\"")
         // The CF Access values are deliberately NOT build config

@@ -1536,31 +1536,12 @@ private fun PacketsRoutesScreen(viewModel: AppViewModel) {
         }
         ActionErrorText(error)
     }
-    AsyncCard("Day route planner", loader = { viewModel.api.packetsRoute() }) { data, reload ->
-        var error by remember { mutableStateOf<String?>(null) }
-        val act = rememberAction({ error = it }, { reload() })
-        DetailLine("Date", Phase3Logic.str(data, "date"))
-        Phase3Logic.str(data, "method").takeIf { it.isNotBlank() }?.let {
-            Text(it, color = SentinelMuted, style = MaterialTheme.typography.bodySmall)
-        }
-        Phase3Logic.str(data, "driveNote").takeIf { it.isNotBlank() }?.let {
-            Text(it, color = SentinelMuted, style = MaterialTheme.typography.bodySmall)
-        }
-        AnyRows(data, "stops", listOf("detail"))
-        Row {
-            OutlinedButton(onClick = {
-                act {
-                    viewModel.api.packetsRouteOrder(buildJsonObject { put("order", kotlinx.serialization.json.JsonArray(emptyList())) })
-                }
-            }) { Text("Save routing") }
-            OutlinedButton(onClick = {
-                act {
-                    viewModel.api.packetsConfig(buildJsonObject { put("note", "route order") })
-                }
-            }) { Text("Save this order as a note") }
-        }
-        ActionErrorText(error)
-    }
+    // ROUTE-PLANNING-2026-11-20 (1.7.25): the planner is its
+    // own card now — a date pick re-reads the route twin and
+    // the stops render in payload order with the mapped /
+    // unmapped counts and the payload's own notes (see
+    // RoutePlanningScreens.RoutePlannerCard).
+    RoutePlannerCard(viewModel)
     AsyncCard("Warranty claims", "claims", loader = { viewModel.api.packetsClaims() }) { data, reload ->
         var error by remember { mutableStateOf<String?>(null) }
         val act = rememberAction({ error = it }, { reload() })

@@ -1016,6 +1016,12 @@ fun ClientProfileScreen(viewModel: AppViewModel, nav: NavController, clientId: I
                     )
                 }
 
+                // ROUTE-PLANNING-2026-11-20 (1.7.25): the
+                // Locations editor — stored coordinates +
+                // provenance against the /api/app locations
+                // twins (see RoutePlanningScreens).
+                ClientLocationsSection(viewModel, c.id)
+
                 MirrorCard("Client details") {
                     DetailLine("Legal name", c.legalName)
                     DetailLine("DBA / company", c.dba)
