@@ -226,4 +226,46 @@
     <string name="social_notif_board">Board replies and mentions</string>
     <string name="social_notif_moderation">Reports filed (admins)</string>
     <string name="social_notif_load_failed">Notification settings could not be loaded. Check your connection and try again.</string>
+
+    <!-- GRIEVANCE-2026-11-21 (1.7.27): Grievance + Grievance Tickets.
+         Labels mirror the web views' own words where web has them. -->
+    <string name="grievance_title">Grievance</string>
+    <string name="grievance_form_title">File a grievance</string>
+    <string name="grievance_category_label">What is it about?</string>
+    <string name="grievance_incident_label">Date of the incident (optional)</string>
+    <string name="grievance_details_label">What happened?</string>
+    <string name="grievance_details_hint">Describe the grievance in your own words.</string>
+    <string name="grievance_outcome_label">What outcome are you asking for? (optional)</string>
+    <string name="grievance_contact_label">Sentinel may contact me about this grievance</string>
+    <string name="grievance_file_button">File grievance</string>
+    <string name="grievance_filing">Filing…</string>
+    <string name="grievance_filed_title">Grievance filed</string>
+    <string name="grievance_file_failed">Could not file the grievance.</string>
+    <string name="grievance_mine_title">Your grievances</string>
+    <string name="grievance_mine_empty">You have not filed any grievances.</string>
+    <string name="grievance_mine_failed">Your grievances could not be loaded. Try again.</string>
+    <string name="grievance_char_count">%1$d / %2$d</string>
+    <string name="grievance_row_incident">Incident %1$s</string>
+    <string name="grievance_row_filed">Filed %1$s</string>
+    <string name="grievancequeue_title">Grievance Tickets</string>
+    <string name="grievancequeue_counts_title">Grievances</string>
+    <string name="grievancequeue_list_title">Queue</string>
+    <string name="grievancequeue_filter_label">Status</string>
+    <string name="grievancequeue_empty">No grievances in this view.</string>
+    <string name="grievancequeue_failed">The grievance queue could not be loaded. Try again.</string>
+    <string name="grievance_detail_title">Grievance</string>
+    <string name="grievance_detail_filed_by">Filed by %1$s · %2$s</string>
+    <string name="grievance_detail_incident">Incident date %1$s</string>
+    <string name="grievance_detail_contact">Contact OK: %1$s</string>
+    <string name="grievance_yes">yes</string>
+    <string name="grievance_no">no</string>
+    <string name="grievance_detail_details">Details</string>
+    <string name="grievance_detail_outcome">Desired outcome</string>
+    <string name="grievance_detail_status">Status</string>
+    <string name="grievance_detail_action">Action taken / admin notes</string>
+    <string name="grievance_detail_action_hint">What was decided and done — the filer never sees this.</string>
+    <string name="grievance_detail_failed">That grievance could not be loaded. Try again.</string>
+    <string name="grievance_save">Save</string>
+    <string name="grievance_saved">Saved.</string>
+    <string name="grievance_save_failed">Could not save.</string>
 </resources>

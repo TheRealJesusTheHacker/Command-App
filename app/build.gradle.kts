@@ -656,8 +656,21 @@ android {
         // behavior-identical to 1.7.25. versionCode 144
         // steps over 143 so it upgrades in place over
         // 1.7.25.
-        versionCode = 144
-        versionName = "1.7.26"
+        //
+        // 1.7.27: GRIEVANCE-2026-11-21 — the native twins of
+        // the web's Grievance and Grievance Tickets views,
+        // built against the live production contract
+        // (server.py 96851fa4…, migration 0182_grievances):
+        // the filing form + the filer's own rows for every
+        // employee-structure account, and the admin queue
+        // (standing counts, status filter, full detail, the
+        // status + action-taken handle form) for OWNER/Admin
+        // sessions. Grievances are employee matters in their
+        // own store — no service-ticket surface is touched.
+        // versionCode 145 steps over 144 so it upgrades in
+        // place over 1.7.26.
+        versionCode = 145
+        versionName = "1.7.27"
 
         buildConfigField("String", "API_BASE_URL", "\"https://command.sentinelsafeguard.net\"")
         // The CF Access values are deliberately NOT build config

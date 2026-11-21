@@ -1,5 +1,6 @@
 package net.sentinelsafeguard.app.data.api
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 
@@ -1146,4 +1147,74 @@ data class SearchResponse(
     val ok: Boolean = true,
     val q: String = "",
     val groups: Map<String, List<SearchResultItem>> = emptyMap(),
+)
+
+// ---- Grievances (GRIEVANCE-2026-11-21, migration 0182) ----
+
+/**
+ * One grievance row (server pub_grievance). The FILER shape is
+ * all a filer ever sees: it never carries admin data — the
+ * keys adminAction / filerId / filerName are ABSENT from filer
+ * payloads, not nulled. The admin fields below therefore
+ * default to null and can only be populated by an admin-shape
+ * payload (the queue endpoints); a filer decode leaves them
+ * null by construction, and no filer surface may render them.
+ * incidentDate is "" when the filer gave no date; createdAt /
+ * updatedAt are epoch milliseconds.
+ */
+@Serializable
+data class Grievance(
+    val id: Int,
+    val reference: String = "",
+    val category: String = "",
+    val details: String = "",
+    val incidentDate: String = "",
+    val desiredOutcome: String = "",
+    val contactOk: Boolean = false,
+    val status: String = "open",
+    val createdAt: Long = 0,
+    val updatedAt: Long = 0,
+    // Admin shape only — absent (never nulled) in filer payloads.
+    val filerId: Int? = null,
+    val filerName: String? = null,
+    val adminAction: String? = null,
+)
+
+/** POST /api/app/grievances — the 201 filing answer. */
+@Serializable
+data class GrievanceFiledResponse(
+    val ok: Boolean = true,
+    val id: Int = 0,
+    val reference: String = "",
+    val message: String = "",
+)
+
+/** GET /api/app/grievances/mine — the filer's own rows. */
+@Serializable
+data class GrievanceListResponse(
+    val ok: Boolean = true,
+    val grievances: List<Grievance> = emptyList(),
+)
+
+/** The queue's standing counts — always full, never filtered. */
+@Serializable
+data class GrievanceCounts(
+    val open: Int = 0,
+    @SerialName("under_review") val underReview: Int = 0,
+    val resolved: Int = 0,
+)
+
+/** GET /api/app/grievances/queue — admin rows + counts. */
+@Serializable
+data class GrievanceQueueResponse(
+    val ok: Boolean = true,
+    val counts: GrievanceCounts = GrievanceCounts(),
+    val grievances: List<Grievance> = emptyList(),
+)
+
+/** GET|PATCH /api/app/grievances/queue/{id} — one admin row. */
+@Serializable
+data class GrievanceDetailResponse(
+    val ok: Boolean = true,
+    val grievance: Grievance,
 )

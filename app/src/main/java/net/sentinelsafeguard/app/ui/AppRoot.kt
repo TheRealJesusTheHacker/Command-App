@@ -824,6 +824,13 @@ private fun AppShell(
                     composable("social/prefs") {
                         SocialNotificationPrefsScreen(viewModel, nav)
                     }
+                    // GRIEVANCE-2026-11-21: employee grievances —
+                    // Command shell only (the portal NavHost
+                    // never registers them; the drawer gates the
+                    // queue entry by role, the server gates the
+                    // data).
+                    composable("grievance") { GrievanceScreen(viewModel, nav) }
+                    composable("grievancequeue") { GrievanceQueueScreen(viewModel, nav) }
                     composable("admin") { AdminConsoleScreen(viewModel, nav) }
                     composable(
                         "adminsec/{key}",

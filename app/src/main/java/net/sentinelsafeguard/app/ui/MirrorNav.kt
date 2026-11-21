@@ -77,6 +77,15 @@ object MirrorNav {
                 // SOCIAL-177: The Board — the web shell seats
                 // `social` in this same staff group.
                 MirrorView("social", "The Board"),
+                // GRIEVANCE-2026-11-21: the web shell seats
+                // both grievance views flat after the groups;
+                // the app's employee-matters group is Team &
+                // Assets, so they close it here. Grievance is
+                // every employee-structure account's; Grievance
+                // Tickets is filtered to OWNER/Admin in
+                // visibleGroups (GrievanceLogic.queueVisible).
+                MirrorView("grievance", "Grievance"),
+                MirrorView("grievancequeue", "Grievance Tickets"),
             )
         ),
         MirrorGroup(
@@ -188,6 +197,10 @@ object MirrorNav {
             // SOCIAL-177: the web's STAFF_VIEWS carries `social` —
             // staff-role sessions get the full Social section.
             "social",
+            // GRIEVANCE-2026-11-21: the web's STAFF_VIEWS
+            // carries `grievance` — every employee files and
+            // tracks their own. The queue is never a STAFF key.
+            "grievance",
         )
 
     /** The portal shell (spec §2.1, Phase 9): client-structure
@@ -358,7 +371,14 @@ object MirrorNav {
                         // My Schedule is the STAFF shell's entry;
                         // the Command shell does not carry it.
                         (staff || view.key != "myschedule") &&
-                        (!staff || view.key in STAFF_KEYS)
+                        (!staff || view.key in STAFF_KEYS) &&
+                        // GRIEVANCE-2026-11-21: Grievance
+                        // Tickets is admin-only — the entry keys
+                        // off the session role (OWNER/Admin, the
+                        // web shell's own gate). The server is
+                        // the real gate; the queue screen renders
+                        // its refusal in its own words.
+                        (view.key != "grievancequeue" || GrievanceLogic.queueVisible(role))
                 }
             )
         }.filter { it.views.isNotEmpty() }
@@ -418,6 +438,8 @@ fun mirrorViewIcon(key: String): Int = when (key) {
     "newsdesk" -> R.drawable.ic_nav_newsdesk
     "reviews" -> R.drawable.ic_nav_reviews
     "social" -> R.drawable.ic_nav_social
+    "grievance" -> R.drawable.ic_nav_grievance
+    "grievancequeue" -> R.drawable.ic_nav_grievancequeue
     "law" -> R.drawable.ic_nav_law
     "knowledge" -> R.drawable.ic_nav_knowledge
     "archive" -> R.drawable.ic_nav_archive
@@ -508,6 +530,8 @@ object MirrorCopy {
         "newsdesk" to "The desk behind Sentinel News on the public site — drafts live here, automation-filed stories arrive already published, and anything live can be unpublished with a tap.",
         "reviews" to "Client reviews submitted through one-time review-request links. A review appears on the public website only when you publish it here — pending and hidden reviews are never exported.",
         "social" to "Board posts, groups and direct messages for the whole workspace.",
+        "grievance" to "File a grievance about your work — scheduling, pay, conduct, safety, equipment. Filing emails the owner and puts it in the admin grievance queue, where the admins decide what action to take. This is an employee matter, separate from service tickets. Below the form you can track the status of anything you have filed; only you and the admins can see your grievances.",
+        "grievancequeue" to "Employee grievances, newest first. Open one to read it in full, set its status, and record the action taken. Grievances are employee matters — they are not service tickets and never appear in Tickets.",
         "b3money" to "Build quotes from the price book, convert unbilled work to draft invoices, review purchase drafts, and work the payment board. Automations create DRAFTS only — nothing is sent or ordered.",
         "b4etax" to "The tax-year pack (invoices, expenses, mileage, payments, summary PDF) and Firm Pulse profit rollups. Figures are computed live from Command records, America/Chicago.",
         "b3ops" to "Subcontractor assignments, one-time secrets, client one-pagers, portal tips and the review showcase.",

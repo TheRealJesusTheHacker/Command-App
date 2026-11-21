@@ -191,8 +191,12 @@ class ContractPhase9Test {
         // SOCIAL-177: 8 — the web's STAFF_VIEWS carries `social`.
         // PRODUCTS-REMOVED (1.7.26): `products` left the subset
         // with the surface — absent, not merely disabled.
-        assertEquals(8, keys.size)
+        // GRIEVANCE-2026-11-21: 9 — the web's STAFF_VIEWS carries
+        // `grievance` too; the admin queue never joins the subset.
+        assertEquals(9, keys.size)
         assertTrue("social" in keys)
+        assertTrue("grievance" in keys)
+        assertFalse("grievancequeue" in keys)
         assertFalse("products" in keys)
         // My Schedule is present; the full Schedule view is absent.
         assertTrue("myschedule" in keys)
