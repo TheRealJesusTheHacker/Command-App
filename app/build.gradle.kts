@@ -669,8 +669,19 @@ android {
         // own store — no service-ticket surface is touched.
         // versionCode 145 steps over 144 so it upgrades in
         // place over 1.7.26.
-        versionCode = 145
-        versionName = "1.7.27"
+        //
+        // 1.7.28: SOC2-G07-2026-11-25 — self-serve account
+        // recovery reaches the app: "Forgot your passphrase?"
+        // on the sign-in screen (the pre-auth forgotpassword
+        // twin; the server's one unified anti-enumeration
+        // answer renders verbatim), and recovery-code
+        // regeneration — per-account since the G-07 deploy —
+        // surfaced in Settings (Command shell) and My Profile
+        // (portal shell), the same flow the Admin console has
+        // always carried. versionCode 146 steps over 145 so
+        // it upgrades in place over 1.7.27.
+        versionCode = 146
+        versionName = "1.7.28"
 
         buildConfigField("String", "API_BASE_URL", "\"https://command.sentinelsafeguard.net\"")
         // The CF Access values are deliberately NOT build config

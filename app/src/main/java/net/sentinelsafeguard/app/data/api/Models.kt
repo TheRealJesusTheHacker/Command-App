@@ -118,6 +118,24 @@ data class TotpCompleteRequest(
     val deviceName: String,
 )
 
+/**
+ * SOC2-G07-2026-11-25: POST /api/app/auth/forgotpassword —
+ * self-serve password recovery, pre-auth like login. The
+ * server answers ONE unified response whether or not the
+ * email matches an account (anti-enumeration), so [message]
+ * is shown verbatim and never varies by outcome.
+ */
+@Serializable
+data class ForgotPasswordRequest(
+    val email: String,
+)
+
+@Serializable
+data class ForgotPasswordResponse(
+    val ok: Boolean = false,
+    val message: String? = null,
+)
+
 @Serializable
 data class MeResponse(
     val ok: Boolean = true,

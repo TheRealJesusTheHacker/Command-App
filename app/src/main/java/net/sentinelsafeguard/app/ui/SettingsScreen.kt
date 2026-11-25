@@ -53,9 +53,11 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import net.sentinelsafeguard.app.BuildConfig
+import net.sentinelsafeguard.app.R
 import net.sentinelsafeguard.app.data.api.DeviceInfo
 import net.sentinelsafeguard.app.data.api.User
 import net.sentinelsafeguard.app.data.api.pushPrefs
@@ -294,6 +296,14 @@ fun SettingsScreen(
             biometric = picked
             settings.biometricEnabled = picked
         }
+
+        // SOC2-G07 (1.7.28): recovery codes are per-account
+        // since the G-07 deploy — the regeneration flow lives
+        // here now, on the settings surface EVERY Command-shell
+        // account reaches (the Admin console keeps its own).
+        SectionHeader(stringResource(R.string.settings_security_section))
+        RecoveryCodesContent(viewModel)
+        Spacer(Modifier.height(8.dp))
 
         SectionHeader("Notifications")
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

@@ -20,12 +20,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -34,6 +36,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import kotlinx.coroutines.launch
+import net.sentinelsafeguard.app.R
 import net.sentinelsafeguard.app.data.api.LoginResult
 import net.sentinelsafeguard.app.ui.theme.SentinelDanger
 import net.sentinelsafeguard.app.ui.theme.SentinelDangerBright
@@ -53,6 +57,18 @@ fun SignInScreen(viewModel: AppViewModel) {
     var needsTotp by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    // SOC2-G07 (1.7.28): self-serve recovery state — the
+    // forgot flow's confirmation is the SERVER's unified
+    // message, held verbatim; it is identical for a match
+    // and a miss by design (anti-enumeration).
+    var forgotOpen by remember { mutableStateOf(false) }
+    var forgotEmail by remember { mutableStateOf("") }
+    var forgotBusy by remember { mutableStateOf(false) }
+    var forgotError by remember { mutableStateOf<String?>(null) }
+    var forgotSent by remember { mutableStateOf<String?>(null) }
+    val forgotScope = rememberCoroutineScope()
+    val forgotFailedText = stringResource(R.string.signin_forgot_failed)
+    val forgotEmptyText = stringResource(R.string.signin_forgot_empty)
     // Motion pass (2026-11-04): M-13 — each failed leg bumps the
     // shake key; the form shakes, the error text stays exactly
     // as generic as it was.
@@ -186,21 +202,19 @@ fun SignInScreen(viewModel: AppViewModel) {
                         }
                         is LoginResult.Failed -> {
                             shakeKey++
-                            error = when {
-                                needsTotp -> {
-                                    // hunt16: a failed code clears
-                                    // for a clean retype and says
-                                    // how to recover — the leg
-                                    // stays open, Start over below
-                                    // restarts the whole sign-in.
-                                    totpCode = ""
-                                    InteractionLogic.TOTP_RETRY_MESSAGE
-                                }
-                                result.message.contains("passphrase", true) ||
-                                    result.message.contains("401") ->
-                                    "That name and passphrase did not match. Check them and try again."
-                                else -> result.message
-                            }
+                            // hunt16: a failed code clears
+                            // for a clean retype and says
+                            // how to recover — the leg
+                            // stays open, Start over below
+                            // restarts the whole sign-in.
+                            // The wording mapping itself is
+                            // SignInLogic.failureMessage
+                            // (suite-pinned, incl. the paused
+                            // sign-in's unified refusal).
+                            if (needsTotp) totpCode = ""
+                            error = SignInLogic.failureMessage(
+                                result.message, needsTotp,
+                            )
                         }
                     }
                 }
@@ -225,6 +239,111 @@ fun SignInScreen(viewModel: AppViewModel) {
                 passphrase = ""
                 error = null
             }) { Text("Start over") }
+        }
+        if (!needsTotp) {
+            // SOC2-G07 (1.7.28): self-serve recovery, web's own
+            // words ("Forgot your passphrase?"). The form asks
+            // for the account's EMAIL (sign-in itself uses a
+            // display name); the field prefills from the name
+            // only when it is shaped like an email. The answer
+            // is the server's ONE unified message, shown
+            // verbatim — the app never varies it by outcome.
+            Spacer(Modifier.height(4.dp))
+            val sent = forgotSent
+            if (sent != null) {
+                Text(
+                    sent,
+                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.semantics {
+                        liveRegion = LiveRegionMode.Polite
+                    },
+                )
+                TextButton(onClick = {
+                    forgotSent = null
+                    forgotOpen = false
+                    forgotEmail = ""
+                    forgotError = null
+                }) { Text(stringResource(R.string.signin_forgot_back)) }
+            } else if (!forgotOpen) {
+                TextButton(onClick = {
+                    forgotEmail = SignInLogic.forgotPrefill(displayName)
+                    forgotError = null
+                    forgotOpen = true
+                }) { Text(stringResource(R.string.signin_forgot_link)) }
+            } else {
+                Text(
+                    stringResource(R.string.signin_forgot_explainer),
+                    color = SentinelMuted,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = forgotEmail,
+                    onValueChange = { forgotEmail = it },
+                    label = { Text(stringResource(R.string.signin_forgot_email_label)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                    colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                        unfocusedContainerColor = SentinelSurfaceLow,
+                        focusedContainerColor = SentinelSurfaceLow,
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (forgotError != null) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        forgotError!!,
+                        color = SentinelDangerBright,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.semantics {
+                            liveRegion = LiveRegionMode.Polite
+                        },
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+                Button(
+                    onClick = {
+                        if (!SignInLogic.forgotCanSubmit(forgotEmail)) {
+                            // Blank is an inline prompt, never a call.
+                            forgotError = forgotEmptyText
+                        } else {
+                            forgotBusy = true
+                            forgotError = null
+                            forgotScope.launch {
+                                try {
+                                    forgotSent = viewModel.api.forgotPassword(
+                                        forgotEmail.trim(),
+                                    )
+                                } catch (e: Exception) {
+                                    forgotError = plainError(e, forgotFailedText)
+                                } finally {
+                                    forgotBusy = false
+                                }
+                            }
+                        }
+                    },
+                    enabled = !forgotBusy,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        stringResource(
+                            if (forgotBusy) {
+                                R.string.signin_forgot_sending
+                            } else {
+                                R.string.signin_forgot_submit
+                            },
+                        ),
+                    )
+                }
+                TextButton(
+                    onClick = {
+                        forgotOpen = false
+                        forgotError = null
+                    },
+                    enabled = !forgotBusy,
+                ) { Text(stringResource(R.string.signin_forgot_cancel)) }
+            }
         }
         Spacer(Modifier.height(12.dp))
         Text(

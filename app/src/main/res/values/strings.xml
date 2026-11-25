@@ -268,4 +268,26 @@
     <string name="grievance_save">Save</string>
     <string name="grievance_saved">Saved.</string>
     <string name="grievance_save_failed">Could not save.</string>
+
+    <!-- SOC2-G07-2026-11-25 (1.7.28): self-serve account recovery.
+         The forgot link and submit mirror the web sign-in's own
+         words; the confirmation text is NOT here — it is the
+         server's unified response, rendered verbatim. -->
+    <string name="signin_forgot_link">Forgot your passphrase?</string>
+    <string name="signin_forgot_explainer">Enter the email address on your account. If an account uses that email, a sign-in link will be sent to it — the link sets a new passphrase, and sign-in pauses until you use it or it expires.</string>
+    <string name="signin_forgot_email_label">Email address</string>
+    <string name="signin_forgot_submit">Forgot password — email me a sign-in link</string>
+    <string name="signin_forgot_sending">Sending…</string>
+    <string name="signin_forgot_empty">Enter your email address first.</string>
+    <string name="signin_forgot_failed">The request could not be sent. Check your connection and try again.</string>
+    <string name="signin_forgot_back">Back to sign in</string>
+    <string name="signin_forgot_cancel">Cancel</string>
+    <string name="settings_security_section">Sign-in &amp; security</string>
+    <string name="recovery_codes_title">Recovery codes</string>
+    <string name="recovery_codes_explainer">Regenerating replaces every existing code. New codes are shown once, here — save them somewhere safe.</string>
+    <string name="recovery_codes_passphrase_label">Current passphrase</string>
+    <string name="recovery_codes_button">Regenerate recovery codes</string>
+    <string name="recovery_codes_failed">Recovery codes could not be regenerated. Try again.</string>
+    <string name="recovery_codes_done">Done</string>
+    <string name="recovery_codes_copy">Copy</string>
 </resources>

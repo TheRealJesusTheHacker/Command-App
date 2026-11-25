@@ -184,6 +184,12 @@ fun PortalProfileScreen(viewModel: AppViewModel, nav: NavController) {
         }
         NotificationPrefsCard(viewModel)
         PortalLangCard(viewModel)
+        // SOC2-G07 (1.7.28): per-account recovery-code
+        // regeneration — My Profile is the portal shell's
+        // account surface; this is the same flow Settings
+        // carries in the Command shell (and the Admin
+        // console's Security section before it).
+        RecoveryCodesCard(viewModel)
     }
 }
 

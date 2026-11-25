@@ -214,6 +214,41 @@ class SentinelApi(
         )
     }
 
+    /**
+     * SOC2-G07-2026-11-25: self-serve password recovery — the
+     * app twin of web's forgotpassword action, riding the
+     * dedicated pre-auth route. Like [login] it is
+     * UNAUTHENTICATED: no device token rides, whatever token
+     * this client may hold. The server answers the ONE unified
+     * response in every case (match, no match, undeliverable —
+     * anti-enumeration), so the returned message is the
+     * confirmation text verbatim and the app never varies its
+     * display by outcome. A refusal (the dispatcher's per-IP
+     * 429 for sensitive actions, or an internal fault) throws
+     * [ApiException] carrying the server's own message when it
+     * sent one, so the screen renders it as a plain message.
+     */
+    suspend fun forgotPassword(email: String): String {
+        val payload = json.encodeToString(ForgotPasswordRequest(email))
+        val response = transport.execute(
+            HttpRequest(
+                "POST", "/api/app/auth/forgotpassword", payload,
+                headers(authenticated = false),
+            )
+        )
+        val parsed = runCatching {
+            json.decodeFromString<ForgotPasswordResponse>(response.body)
+        }.getOrNull()
+        val message = parsed?.message?.takeIf { it.isNotBlank() }
+        if (response.status in 200..299 && message != null) {
+            return message
+        }
+        throw ApiException(
+            response.status,
+            message ?: plainError(response.status, response.body),
+        )
+    }
+
     suspend fun logout() {
         try {
             call("POST", "/api/app/auth/logout")
