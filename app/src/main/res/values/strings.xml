@@ -2,63 +2,76 @@
 <resources>
     <string name="app_name">Command App</string>
 
-    <!-- RAMP-180: Admin → Ramp panel + Finance view. Copy is the
-         web panel's own words (Ramp Phase 1) wherever the web
-         has words; server-sent messages render as served. -->
-    <string name="ramp_panel_title">Ramp — business banking</string>
-    <string name="ramp_panel_intro">Sentinel’s Ramp business checking account is where client money lands. This panel connects Command to Ramp’s Developer API so balances, deposits, card activity, transfers and bills sync into the Finance view on their own. The credentials live sealed on the server; this panel shows whether they are installed, never the values themselves.</string>
-    <string name="ramp_owner_only">Owner only.</string>
-    <string name="ramp_status_owner_only">Ramp status is owner-only.</string>
-    <string name="ramp_label_configured">Configured</string>
-    <string name="ramp_yes">Yes</string>
-    <string name="ramp_no">No</string>
-    <string name="ramp_label_environment">Environment</string>
-    <string name="ramp_label_credentials_set">Credentials set</string>
-    <string name="ramp_label_last_test">Last connection test</string>
-    <string name="ramp_label_last_sync">Last sync</string>
-    <string name="ramp_label_synced_records">Synced records</string>
-    <string name="ramp_synced_records_value">%1$d accounts · %2$d transactions · %3$d transfers · %4$d bills</string>
-    <string name="ramp_not_connected_error">Ramp is not connected yet — paste the Developer App credentials below. In Ramp they are under Settings → Developer, on the app you created for Command.</string>
-    <string name="ramp_client_id">Client ID</string>
-    <string name="ramp_client_secret">Client Secret</string>
-    <string name="ramp_client_id_hint">Paste the app Client ID — written to the server, encrypted, never shown again</string>
-    <string name="ramp_client_secret_hint">Paste the app Client Secret — written to the server, encrypted, never shown again</string>
-    <string name="ramp_save">Save credentials</string>
-    <string name="ramp_test">Test connection</string>
-    <string name="ramp_sync">Sync now</string>
-    <string name="ramp_refresh">Refresh</string>
-    <string name="ramp_paste_both">Paste both the Client ID and the Client Secret.</string>
-    <string name="ramp_saved_fallback">Credentials saved.</string>
-    <string name="ramp_save_failed_fallback">Could not save the credentials.</string>
-    <string name="ramp_testing">Testing the connection…</string>
-    <string name="ramp_test_ok_fallback">Connection OK.</string>
-    <string name="ramp_test_could_not_run">The test could not run.</string>
-    <string name="ramp_syncing">Syncing from Ramp…</string>
-    <string name="ramp_sync_not_configured">Ramp is not configured — save the credentials first.</string>
-    <string name="ramp_sync_finished_fallback">Sync finished.</string>
-    <string name="ramp_sync_could_not_run">The sync could not run.</string>
-    <string name="ramp_panel_footer">Saving credentials replaces any previous pair and clears the last test result. Test connection proves the token exchange and reads the Ramp banking accounts. Sync now pulls accounts, balances, activity, transfers and bills into the Finance view — read-only; it changes nothing in Ramp. A daily sync also runs on its own once credentials are saved.</string>
-    <string name="ramp_finance_title">Finance</string>
-    <string name="ramp_finance_subtitle">Sentinel’s Ramp business banking, synced read-only from Ramp. Balances are Ramp’s daily available balance; deposits appear here as Ramp reports them.</string>
-    <string name="ramp_finance_team_only">The Finance view is for the Sentinel team only.</string>
-    <string name="ramp_finance_not_connected_title">Ramp is not connected yet</string>
-    <string name="ramp_finance_not_connected_body">The Owner connects Ramp in Admin → Ramp. Once the credentials are saved and the first sync runs, accounts, balances and activity appear here.</string>
-    <string name="ramp_finance_accounts">Accounts</string>
-    <string name="ramp_finance_no_accounts">No accounts synced yet.</string>
-    <string name="ramp_finance_account_fallback">Ramp account</string>
-    <string name="ramp_finance_available">available %1$s</string>
-    <string name="ramp_finance_no_balance">no balance synced yet</string>
-    <string name="ramp_finance_last_sync">Last sync: %1$s</string>
-    <string name="ramp_finance_never">never</string>
-    <string name="ramp_finance_activity">Recent activity</string>
-    <string name="ramp_finance_no_activity">No activity synced yet.</string>
-    <string name="ramp_finance_source_bank">Bank</string>
-    <string name="ramp_finance_source_card">Card</string>
-    <string name="ramp_finance_transfers">Transfers</string>
-    <string name="ramp_finance_bills">Bills</string>
-    <string name="ramp_finance_no_bills">No bills synced yet.</string>
-    <string name="ramp_finance_vendor_fallback">Vendor</string>
-    <string name="ramp_finance_due">due %1$s</string>
+    <!-- STRIPE-APP-2026-11-25: Admin → Stripe panel + Finance
+         view. Copy is the web panel's own words (admStripe /
+         stripeFinView) wherever the web has words; server-sent
+         messages render as served. -->
+    <string name="stripe_panel_title">Stripe — payments</string>
+    <string name="stripe_panel_intro">Sentinel’s Stripe payments. This panel connects Command to Stripe with the Owner’s API keys so the Finance view can read the balance, payouts, charges, customers and invoices live. The credentials live sealed on the server; this panel shows whether they are installed, never the values themselves.</string>
+    <string name="stripe_owner_only">Owner only.</string>
+    <string name="stripe_status_owner_only">Stripe status is owner-only.</string>
+    <string name="stripe_label_configured">Configured</string>
+    <string name="stripe_yes">Yes</string>
+    <string name="stripe_no">No</string>
+    <string name="stripe_label_mode">Mode</string>
+    <string name="stripe_label_publishable">Publishable key</string>
+    <string name="stripe_label_webhook">Webhook secret</string>
+    <string name="stripe_saved">Saved</string>
+    <string name="stripe_not_saved">Not saved</string>
+    <string name="stripe_label_credentials_set">Credentials set</string>
+    <string name="stripe_label_last_test">Last connection test</string>
+    <string name="stripe_label_account">Account</string>
+    <string name="stripe_label_charges_payouts">Charges / payouts</string>
+    <string name="stripe_test_mode_banner">TEST MODE — the saved keys belong to Stripe’s test environment. The Finance view shows test data only, never real money. Swap in the live keys (sk_live_…) when you are ready for real payments.</string>
+    <string name="stripe_live_mode_banner">LIVE MODE — the saved keys belong to the live Stripe account. The Finance view shows real money.</string>
+    <string name="stripe_mode_mismatch">Key mismatch: the saved publishable key and secret key belong to different modes (one test, one live). Stripe refuses mismatched pairs — replace one of them below so both come from the same mode.</string>
+    <string name="stripe_not_connected_error">Stripe is not connected yet — paste the API keys below. In the Stripe Dashboard they are under Developers → API keys. Start with the test keys if you want to rehearse first.</string>
+    <string name="stripe_secret_key">Secret key</string>
+    <string name="stripe_webhook_key_label">Webhook signing secret</string>
+    <string name="stripe_publishable_hint">pk_test_… or pk_live_… — written to the server, encrypted, never shown again; blank keeps the saved key</string>
+    <string name="stripe_secret_hint">sk_test_… or sk_live_… — written to the server, encrypted, never shown again; blank keeps the saved key</string>
+    <string name="stripe_webhook_hint">whsec_… — written to the server, encrypted, never shown again; blank keeps the saved secret</string>
+    <string name="stripe_save">Save credentials</string>
+    <string name="stripe_test">Test connection</string>
+    <string name="stripe_refresh">Refresh</string>
+    <string name="stripe_clear">Remove credentials</string>
+    <string name="stripe_clear_confirm">Click again to confirm removal</string>
+    <string name="stripe_clear_arm_message">This removes all three saved Stripe keys from the server. The Stripe account itself is untouched.</string>
+    <string name="stripe_paste_one">Paste at least one key — blank fields keep the saved values.</string>
+    <string name="stripe_saved_fallback">Credentials saved.</string>
+    <string name="stripe_save_failed_fallback">Could not save the credentials.</string>
+    <string name="stripe_testing">Testing the connection…</string>
+    <string name="stripe_test_ok_fallback">Connection OK.</string>
+    <string name="stripe_test_could_not_run">The test could not run.</string>
+    <string name="stripe_cleared_fallback">Credentials removed.</string>
+    <string name="stripe_clear_failed_fallback">Could not remove the credentials.</string>
+    <string name="stripe_panel_footer">Saving replaces only the fields you filled in — a blank field keeps the saved value. Saving a new secret key clears the last test result and the account snapshot, because they described the old key. Test connection asks Stripe to read the account with the saved secret key and reports Stripe’s own answer, success or refusal. Nothing in this panel can move money: every Stripe call Command makes is a read.</string>
+    <string name="stripe_finance_title">Finance</string>
+    <string name="stripe_finance_subtitle">Sentinel’s Stripe payments, read-only and read live — this page shows what Stripe reports right now: balance, payouts, charges, customers and invoices. Test-mode keys show test data, labeled as such.</string>
+    <string name="stripe_finance_team_only">The Finance view is for the Sentinel team only.</string>
+    <string name="stripe_finance_test_mode_title">TEST MODE</string>
+    <string name="stripe_finance_test_mode_body">These are Stripe test-mode figures — test data, not real money. The saved keys are test keys; live keys in Admin → Stripe switch this page to the real account.</string>
+    <string name="stripe_finance_not_connected_title">Stripe is not connected yet</string>
+    <string name="stripe_finance_not_connected_body">The Owner connects Stripe in Admin → Stripe. Once the API keys are saved, the balance, payouts, charges, customers and invoices appear here, read live from Stripe on every load.</string>
+    <string name="stripe_finance_account">Account</string>
+    <string name="stripe_finance_account_snapshot_note">Account snapshot from the last successful connection test — Admin → Stripe re-tests.</string>
+    <string name="stripe_finance_balance">Balance</string>
+    <string name="stripe_finance_available">Available</string>
+    <string name="stripe_finance_pending">Pending</string>
+    <string name="stripe_finance_no_balance">No balance reported.</string>
+    <string name="stripe_finance_section_refused">Stripe refused this section: %1$s</string>
+    <string name="stripe_finance_charges">Recent charges</string>
+    <string name="stripe_finance_no_charges">No charges yet.</string>
+    <string name="stripe_finance_refunded">refunded</string>
+    <string name="stripe_finance_payouts">Payouts</string>
+    <string name="stripe_finance_no_payouts">No payouts yet.</string>
+    <string name="stripe_finance_customers">Customers</string>
+    <string name="stripe_finance_no_customers">No customers yet.</string>
+    <string name="stripe_finance_since">since %1$s</string>
+    <string name="stripe_finance_invoices">Invoices</string>
+    <string name="stripe_finance_no_invoices">No invoices yet.</string>
+    <string name="stripe_finance_due">due %1$s</string>
+    <string name="stripe_finance_paid">paid %1$s</string>
 
     <!-- Command Social (1.7.7): every string the Social surfaces
          render lives here, resource-backed from birth so the

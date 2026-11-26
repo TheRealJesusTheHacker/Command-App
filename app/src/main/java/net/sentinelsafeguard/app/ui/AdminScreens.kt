@@ -69,7 +69,8 @@ import net.sentinelsafeguard.app.ui.theme.SentinelMuted
  * its own grouped structure (Overview · People · Security ·
  * Law AI · Finance · Backups & Data · Danger Zone), 14 sections
  * + the b21-injected DMARC reports section, exact names and
- * order. (Finance/Ramp arrived with RAMP-180, owner-only.)
+ * order. (Finance/Stripe arrived with STRIPE-APP-2026-11-25,
+ * owner-only.)
  *
  * Reuse, exactly as the backend rides shared handlers
  * (Addendum 26): Members moderation, Invites creation/revoke,
@@ -84,7 +85,7 @@ import net.sentinelsafeguard.app.ui.theme.SentinelMuted
  * response, in-session only, behind web's current-passphrase
  * gate. The owner-gated passphrase value and the Law AI key are
  * write-only inputs — sent once, cleared, never displayed back.
- * The same law covers the Ramp credentials (ui/RampScreens.kt):
+ * The same law covers the Stripe credentials (ui/StripeScreens.kt):
  * write-only, cleared on save, never displayed back.
  */
 @Composable
@@ -105,10 +106,11 @@ fun AdminSectionScreen(viewModel: AppViewModel, nav: NavController, sectionKey: 
                     "oversight" -> AdminOversight(viewModel)
                     "audit" -> AdminAudit(viewModel, nav)
                     "lawai" -> AdminLawAi(viewModel)
-                    // RAMP-180: Admin → Ramp (owner-only; the
-                    // console hides the tile for non-owners and
-                    // the panel re-checks before rendering).
-                    "ramp" -> AdminRampPanel(viewModel)
+                    // STRIPE-APP-2026-11-25: Admin → Stripe
+                    // (owner-only; the console hides the tile
+                    // for non-owners and the panel re-checks
+                    // before rendering).
+                    "stripe" -> AdminStripePanel(viewModel)
                     "backups" -> AdminBackups(viewModel)
                     "dmarc" -> AdminDmarc(viewModel)
                     "danger" -> AdminDanger(viewModel)

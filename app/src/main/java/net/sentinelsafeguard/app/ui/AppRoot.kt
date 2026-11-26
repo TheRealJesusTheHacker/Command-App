@@ -660,12 +660,13 @@ private fun AppShell(
                     }
                     composable("b4fdesk") { RunbooksScreen(viewModel, nav) }
                     composable("invoices") { InvoicesScreen(viewModel, nav) }
-                    // RAMP-180: the Finance view (Ramp banking,
-                    // read-only), seated after Invoices as web's
-                    // top nav seats it; the server gates it
-                    // (invoices:read) and the screen renders the
-                    // refusal plainly for sessions outside it.
-                    composable("rampfin") { RampFinanceScreen(viewModel, nav) }
+                    // STRIPE-APP-2026-11-25: the Finance view
+                    // (Stripe payments, read live), seated after
+                    // Invoices as web's top nav seats it; the
+                    // server gates it (invoices:read + employee)
+                    // and the screen renders the refusal plainly
+                    // for sessions outside it.
+                    composable("stripefin") { StripeFinanceScreen(viewModel, nav) }
                     composable(
                         "invoice/{id}",
                         arguments = listOf(navArgument("id") { type = NavType.IntType }),
@@ -896,19 +897,20 @@ private fun ForcedFlowNotice(title: String, body: String, viewModel: AppViewMode
  * The Admin console (spec §2.1): its own grouped structure —
  * 7 groups / 14 sections + injected DMARC. The sections are the
  * built Phase 8B mirrors (hunt13) and open as full screens.
- * RAMP-180: the Ramp section is owner-only — it renders ONLY
- * for the owner account (RampLogic.ownerVisible); a non-owner
- * session never sees the tile (the server refuses the Ramp
- * twins regardless — this gate is presentation, not the wall).
+ * STRIPE-APP-2026-11-25: the Stripe section is owner-only —
+ * it renders ONLY for the owner account
+ * (StripeLogic.ownerVisible); a non-owner session never sees
+ * the tile (the server refuses the Stripe twins regardless —
+ * this gate is presentation, not the wall).
  */
 @Composable
 fun AdminConsoleScreen(viewModel: AppViewModel, nav: androidx.navigation.NavController) {
-    val isOwner = RampLogic.ownerVisible(viewModel.me?.user)
+    val isOwner = StripeLogic.ownerVisible(viewModel.me?.user)
     val adminGroups = MirrorNav.ADMIN_GROUPS.map { group ->
         if (isOwner) {
             group
         } else {
-            group.copy(views = group.views.filter { it.key != "ramp" })
+            group.copy(views = group.views.filter { it.key != "stripe" })
         }
     }.filter { it.views.isNotEmpty() }
     // Do All 1.4.0 tool deck (Skyler: "More functional tools, not
@@ -973,7 +975,7 @@ private fun adminToolPurpose(key: String): String = when (key) {
     "oversight" -> "Retention, the audit explorer, exports, and login security."
     "audit" -> "The full audit feed and Security Oversight."
     "lawai" -> "Law AI provider, daily cap, and its API key."
-    "ramp" -> "Ramp business banking — Developer App credentials, connection test, and sync."
+    "stripe" -> "Stripe payments — API credentials, connection test, and the account snapshot."
     "backups" -> "Server backup bundles — request, download, discard."
     "dmarc" -> "DMARC reports by source and domain. Read-only."
     "danger" -> "Workspace exports and revoke-all. Handle with care."

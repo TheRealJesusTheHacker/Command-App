@@ -680,8 +680,24 @@ android {
         // (portal shell), the same flow the Admin console has
         // always carried. versionCode 146 steps over 145 so
         // it upgrades in place over 1.7.27.
-        versionCode = 146
-        versionName = "1.7.28"
+        //
+        // 1.7.29: STRIPE-APP-2026-11-25 — the Stripe panel
+        // REPLACES the Ramp panel (owner-approved 2026-11-25):
+        // the server retired Ramp (migration 185 dropped its
+        // tables; its app twins answer 404), so the Ramp API,
+        // logic, screens, nav entries, strings and tests are
+        // REMOVED — no code path remains — and the native
+        // twins of the web's Admin → Stripe panel (owner-only:
+        // public status with the mode shown plainly, three
+        // write-only credential fields + two-step removal,
+        // Test connection) and the Finance view after Invoices
+        // (balance / payouts / charges / customers / invoices
+        // read live, each section carrying its own refusal,
+        // TEST data always labeled) take the same seats.
+        // versionCode 147 steps over 146 so it upgrades in
+        // place over 1.7.28.
+        versionCode = 147
+        versionName = "1.7.29"
 
         buildConfigField("String", "API_BASE_URL", "\"https://command.sentinelsafeguard.net\"")
         // The CF Access values are deliberately NOT build config
