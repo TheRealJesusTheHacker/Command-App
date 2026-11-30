@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -17,15 +19,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import net.sentinelsafeguard.app.R
 import net.sentinelsafeguard.app.data.api.appApiKeyCreate
 import net.sentinelsafeguard.app.data.api.appApiKeyRevoke
 import net.sentinelsafeguard.app.data.api.appDeliveriesRun
@@ -132,7 +138,9 @@ import net.sentinelsafeguard.app.data.api.staffGearCertDelete
 import net.sentinelsafeguard.app.data.api.staffGearCertSave
 import net.sentinelsafeguard.app.data.api.staffGearDirectory
 import net.sentinelsafeguard.app.data.api.staffGearEquipment
+import net.sentinelsafeguard.app.data.api.staffGearEquipmentLinkMileage
 import net.sentinelsafeguard.app.data.api.staffGearEquipmentReturn
+import net.sentinelsafeguard.app.data.api.staffGearEquipmentUnlinkMileage
 import net.sentinelsafeguard.app.data.api.staffGearEquipmentSave
 import net.sentinelsafeguard.app.data.api.staffGearTraining
 import net.sentinelsafeguard.app.data.api.staffGearTrainingComplete
@@ -328,6 +336,8 @@ private fun PipelineFieldScreen(viewModel: AppViewModel) {
     AsyncCard("Inventory counts", "sessions", loader = { viewModel.api.fieldCounts() }) { data, reload ->
         var scanCode by remember { mutableStateOf("") }
         var actError by remember { mutableStateOf<String?>(null) }
+        var scanNotice by remember { mutableStateOf<String?>(null) }
+        val countScope = rememberCoroutineScope()
         val act = rememberAction({ actError = it }, { reload() })
         Phase3Logic.arr(data, "sessions").forEach { session ->
             val sid = Phase3Logic.int(session, "id")
@@ -351,6 +361,35 @@ private fun PipelineFieldScreen(viewModel: AppViewModel) {
                     TextButton(onClick = { act { viewModel.api.fieldCountApply(sid) } }) {
                         Text("Apply")
                     }
+                    // PARITY-1731: the per-count scan — the code in
+                    // the shared field counts into THIS session
+                    // (the global Scan below only identifies). The
+                    // handler answers unrecognized codes in-body
+                    // (ok:false + message), so the answer renders
+                    // as the card's notice, verbatim.
+                    if (Phase8bLogic.countScannable(session)) {
+                        TextButton(onClick = {
+                            countScope.launch {
+                                try {
+                                    val r = viewModel.api.fieldCountScan(
+                                        sid, Phase8bLogic.countScanBody(scanCode),
+                                    )
+                                    val msg = Phase3Logic.str(r, "message")
+                                    scanNotice = when {
+                                        msg.isNotBlank() -> msg
+                                        Phase3Logic.bool(r, "ok") == true -> "Counted."
+                                        else -> null
+                                    }
+                                    actError = null
+                                    reload()
+                                } catch (e: Exception) {
+                                    actError = plainError(
+                                        e, "That scan could not be counted. Try again.",
+                                    )
+                                }
+                            }
+                        }) { Text(stringResource(R.string.parity_count_scan)) }
+                    }
                 }
             }
             Spacer(Modifier.height(6.dp))
@@ -366,6 +405,7 @@ private fun PipelineFieldScreen(viewModel: AppViewModel) {
                 act { viewModel.api.fieldScan(buildJsonObject { put("code", scanCode) }) }
             }) { Text("Scan") }
         }
+        if (scanNotice != null) Text(scanNotice!!)
         ActionErrorText(actError)
     }
 }
@@ -519,7 +559,32 @@ private fun StaffGearScreen(viewModel: AppViewModel) {
     AsyncCard("Training", "trainings", loader = { viewModel.api.staffGearTraining() }) { data, reload ->
         var error by remember { mutableStateOf<String?>(null) }
         val act = rememberAction({ error = it }, { reload() })
-        AnyRows(data, "trainings", listOf("status"))
+        // PARITY-1731: rows render explicitly now — an in_progress
+        // training carries its Complete action (the completion
+        // write existed in the API layer but no screen called it).
+        var completeTarget by remember { mutableStateOf<JsonObject?>(null) }
+        var mintCert by remember { mutableStateOf(false) }
+        Phase3Logic.arr(data, "trainings").forEach { training ->
+            val tid = Phase3Logic.int(training, "id")
+            Row {
+                Column(Modifier.weight(1f)) {
+                    Text(Phase8bLogic.rowTitle(training))
+                    Text(
+                        listOf(
+                            Phase3Logic.str(training, "staffName"),
+                            Phase3Logic.str(training, "state"),
+                        ).filter { it.isNotBlank() }.joinToString(" · "),
+                        color = SentinelMuted, style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                if (tid != null && Phase8bLogic.trainingCompletable(training)) {
+                    TextButton(onClick = { mintCert = false; completeTarget = training }) {
+                        Text(stringResource(R.string.parity_training_complete))
+                    }
+                }
+            }
+        }
+        if (Phase3Logic.arr(data, "trainings").isEmpty()) Text("None", color = SentinelMuted)
         var userId by remember { mutableStateOf("") }
         var title by remember { mutableStateOf("") }
         TextFieldRow("Staff user ID", userId, { userId = it })
@@ -533,6 +598,42 @@ private fun StaffGearScreen(viewModel: AppViewModel) {
             }
         }) { Text("Start training") }
         ActionErrorText(error)
+        completeTarget?.let { training ->
+            val tid = Phase3Logic.int(training, "id")
+            AlertDialog(
+                onDismissRequest = { completeTarget = null },
+                title = { Text(stringResource(R.string.parity_training_complete_title)) },
+                text = {
+                    Column {
+                        Text(
+                            stringResource(
+                                R.string.parity_training_complete_body,
+                                Phase8bLogic.rowTitle(training),
+                            ),
+                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = mintCert, onCheckedChange = { mintCert = it })
+                            Text(stringResource(R.string.parity_training_mint_cert))
+                        }
+                    }
+                },
+                confirmButton = {
+                    Button(onClick = {
+                        completeTarget = null
+                        if (tid != null) {
+                            act {
+                                viewModel.api.staffGearTrainingComplete(
+                                    tid, Phase8bLogic.trainingCompleteBody(mintCert),
+                                )
+                            }
+                        }
+                    }) { Text(stringResource(R.string.parity_training_complete)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { completeTarget = null }) { Text("Cancel") }
+                },
+            )
+        }
     }
     AsyncCard("Certifications", loader = { viewModel.api.staffGearDirectory() }) { data, reload ->
         var error by remember { mutableStateOf<String?>(null) }
@@ -573,21 +674,58 @@ private fun StaffGearScreen(viewModel: AppViewModel) {
     AsyncCard("Equipment", "equipment", loader = { viewModel.api.staffGearEquipment() }) { data, reload ->
         var error by remember { mutableStateOf<String?>(null) }
         val act = rememberAction({ error = it }, { reload() })
+        // PARITY-1731: mileage link/unlink for vehicles — the
+        // payload's mileageExpenses rows carry the linkId the
+        // unlink handler looks up; the link action takes the
+        // expense id from the card's field below.
+        var expenseId by remember { mutableStateOf("") }
         Phase3Logic.arr(data, "equipment").forEach { item ->
             val eid = Phase3Logic.int(item, "id")
-            Row {
-                Text(
-                    "${Phase3Logic.str(item, "name")} · ${Phase3Logic.str(item, "kind")}",
-                    modifier = Modifier.weight(1f),
-                )
-                if (eid != null) {
-                    TextButton(onClick = { act { viewModel.api.staffGearEquipmentReturn(eid) } }) {
-                        Text("Mark returned")
+            Column {
+                Row {
+                    Text(
+                        "${Phase3Logic.str(item, "name")} · ${Phase3Logic.str(item, "kind")}",
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (eid != null) {
+                        TextButton(onClick = { act { viewModel.api.staffGearEquipmentReturn(eid) } }) {
+                            Text("Mark returned")
+                        }
                     }
+                }
+                Phase3Logic.arr(item, "mileageExpenses").forEach { link ->
+                    Row {
+                        Text(
+                            Phase8bLogic.mileageLine(link),
+                            modifier = Modifier.weight(1f),
+                            color = SentinelMuted, style = MaterialTheme.typography.bodySmall,
+                        )
+                        if (eid != null) {
+                            TextButton(onClick = {
+                                val body = Phase8bLogic.mileageUnlinkBody(link)
+                                if (body == null) {
+                                    error = "That mileage link cannot be removed from here."
+                                } else {
+                                    act { viewModel.api.staffGearEquipmentUnlinkMileage(eid, body) }
+                                }
+                            }) { Text(stringResource(R.string.parity_mileage_unlink)) }
+                        }
+                    }
+                }
+                if (eid != null && Phase3Logic.str(item, "kind") == "vehicle") {
+                    TextButton(onClick = {
+                        val body = Phase8bLogic.mileageLinkBody(expenseId)
+                        if (body == null) {
+                            error = "Enter the mileage expense ID below first."
+                        } else {
+                            act { viewModel.api.staffGearEquipmentLinkMileage(eid, body) }
+                        }
+                    }) { Text(stringResource(R.string.parity_mileage_link)) }
                 }
             }
         }
         if (Phase3Logic.arr(data, "equipment").isEmpty()) Text("None", color = SentinelMuted)
+        TextFieldRow(stringResource(R.string.parity_mileage_expense_label), expenseId, { expenseId = it })
         var name by remember { mutableStateOf("") }
         var kind by remember { mutableStateOf("tool") }
         var holder by remember { mutableStateOf("") }
@@ -1555,6 +1693,12 @@ private fun PacketsRoutesScreen(viewModel: AppViewModel) {
                     Phase3Logic.str(claim, "status"),
                     color = SentinelMuted, style = MaterialTheme.typography.bodySmall,
                 )
+                Phase8bLogic.claimDocumentLines(claim).forEach { line ->
+                    Text(
+                        line,
+                        color = SentinelMuted, style = MaterialTheme.typography.bodySmall,
+                    )
+                }
                 if (cid != null) {
                     Row {
                         statuses.forEach { status ->
@@ -1588,7 +1732,24 @@ private fun PacketsRoutesScreen(viewModel: AppViewModel) {
                 })
             }
         }) { Text("File claim") }
-        TextFieldRow("Vault file id (attach to first claim above)", vaultId, { vaultId = it })
+        TextFieldRow(stringResource(R.string.parity_claim_attach_label), vaultId, { vaultId = it })
+        // PARITY-1731 (defect fix): this field shipped wired to
+        // nothing — packetsClaimAttach was never invoked. The
+        // Attach button now posts the entered vault file id to
+        // the first claim above, exactly as the label promises;
+        // the server's refusal renders in the card's error line.
+        val attachTarget = Phase8bLogic.claimAttachTargetId(data)
+        Button(
+            enabled = attachTarget != null,
+            onClick = {
+                val body = Phase8bLogic.claimAttachBody(vaultId)
+                if (body == null) {
+                    error = "Enter the vault file ID first."
+                } else if (attachTarget != null) {
+                    act { viewModel.api.packetsClaimAttach(attachTarget, body) }
+                }
+            },
+        ) { Text(stringResource(R.string.parity_claim_attach)) }
         ActionErrorText(error)
     }
     AsyncCard("Retainer statement drafts", loader = { viewModel.api.packetsOps() }) { data, _ ->

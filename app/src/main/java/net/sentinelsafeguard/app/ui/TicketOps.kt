@@ -309,6 +309,8 @@ private fun PhotosCard(viewModel: AppViewModel, ticket: Ticket) {
     var caption by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var viewPhoto by remember { mutableStateOf<ByteArray?>(null) }
+    // PARITY-1731 (1.7.31): the photo-overlay editor's target.
+    var annotatePhoto by remember { mutableStateOf<Int?>(null) }
     var reloadRef by remember { mutableStateOf<(() -> Unit)?>(null) }
     val picker = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent(),
@@ -356,6 +358,9 @@ private fun PhotosCard(viewModel: AppViewModel, ticket: Ticket) {
                         }
                     }
                 }) { Text("View") }
+                TextButton(onClick = { if (pid != null) annotatePhoto = pid }) {
+                    Text("Annotate")
+                }
                 TextButton(onClick = {
                     if (pid != null) scope.launch {
                         try {
@@ -396,6 +401,9 @@ private fun PhotosCard(viewModel: AppViewModel, ticket: Ticket) {
                     TextButton(onClick = { viewPhoto = null }) { Text("Close") }
                 },
             )
+        }
+        annotatePhoto?.let { pid ->
+            PhotoOverlayDialog(viewModel, pid) { annotatePhoto = null }
         }
     }
 }

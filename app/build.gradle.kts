@@ -696,8 +696,39 @@ android {
         // TEST data always labeled) take the same seats.
         // versionCode 147 steps over 146 so it upgrades in
         // place over 1.7.28.
-        versionCode = 147
-        versionName = "1.7.29"
+        //
+        // 1.7.31: PARITY-1731-2026-11-30 — the app-only parity
+        // completions, first release of the owner's "do them
+        // all" parity program (audit of record:
+        // PARITY-AUDIT-APP-SIDE-2026-11-30). Everything rides
+        // endpoints already live and already in the API layer:
+        // (1) DEFECT FIX — the Warranty claims card's vault-file
+        // field shipped wired to nothing; its Attach button now
+        // posts formFileId to the first claim and renders the
+        // claim's attached documents. (2) MY DEVICES — Settings
+        // gains the full enrolled-device list with per-device
+        // revoke (the current device revokes via sign-out, the
+        // safer faithful option). (3) DEAD WRITES WIRED — Staff
+        // & Gear training completion + equipment mileage
+        // link/unlink (the unlink wrapper now carries the
+        // linkId body the handler actually reads), Pipeline &
+        // Field per-count scan + the photo-overlay editor on
+        // ticket photos. (4) AUDIT EXPORT — the oversight
+        // export payload carries the full CSV; the card shares
+        // the real file bytes and drops the web-only wording.
+        // Findings held for server batches (no invented UI):
+        // sync-push (no b4g offline queue exists in the app),
+        // invoice complete-payment (the Stripe session id
+        // never rides an app payload), the Today DEFCON band
+        // (no app payload carries it). 1.7.30 is RESERVED for
+        // the ownership-transfer release (server-contract-
+        // blocked, building later); this release ships as
+        // 1.7.31 with versionCode 148 so install order stays
+        // monotonic regardless of which lands first.
+        // versionCode 148 steps over 147 so it upgrades in
+        // place over 1.7.29.
+        versionCode = 148
+        versionName = "1.7.31"
 
         buildConfigField("String", "API_BASE_URL", "\"https://command.sentinelsafeguard.net\"")
         // The CF Access values are deliberately NOT build config

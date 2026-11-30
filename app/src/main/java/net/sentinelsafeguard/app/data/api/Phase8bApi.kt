@@ -447,8 +447,12 @@ suspend fun SentinelApi.staffGearEquipmentReturn(id: Int): JsonObject =
 suspend fun SentinelApi.staffGearEquipmentLinkMileage(id: Int, body: JsonObject): JsonObject =
     callJson("POST", "/api/app/staff-gear/equipment/$id/link-mileage", body.toBody8b())
 
-suspend fun SentinelApi.staffGearEquipmentUnlinkMileage(id: Int): JsonObject =
-    callJson("POST", "/api/app/staff-gear/equipment/$id/unlink-mileage", "{}")
+// PARITY-1731 (1.7.31): the unlink handler finds the link by
+// linkId in the body — it never reads the path segment as a
+// link key, so the wrapper carries the body the Equipment card
+// builds from the payload's mileage row (its linkId).
+suspend fun SentinelApi.staffGearEquipmentUnlinkMileage(id: Int, body: JsonObject): JsonObject =
+    callJson("POST", "/api/app/staff-gear/equipment/$id/unlink-mileage", body.toString())
 
 // ---- Automation sheet (web cf2GOpen) ----
 

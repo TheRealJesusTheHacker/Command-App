@@ -303,4 +303,37 @@
     <string name="recovery_codes_failed">Recovery codes could not be regenerated. Try again.</string>
     <string name="recovery_codes_done">Done</string>
     <string name="recovery_codes_copy">Copy</string>
+
+    <!-- PARITY-1731 (1.7.31): the parity completions — My devices,
+         the claims attach fix, the Staff & Gear / Pipeline & Field
+         dead-write wirings, and the photo-overlay editor. -->
+    <string name="settings_devices_section">My devices</string>
+    <string name="settings_devices_empty">No devices are enrolled.</string>
+    <string name="settings_devices_this">This device</string>
+    <string name="settings_devices_current_note">To revoke this device, sign out below — signing out revokes this phone\'s access right away.</string>
+    <string name="settings_devices_revoke">Revoke</string>
+    <string name="settings_devices_revoke_title">Revoke this device?</string>
+    <string name="settings_devices_revoke_body">%1$s will be signed out and its access revoked right away.</string>
+    <string name="parity_claim_attach_label">Vault file id (attach to first claim above)</string>
+    <string name="parity_claim_attach">Attach vault file</string>
+    <string name="parity_training_complete">Complete</string>
+    <string name="parity_training_complete_title">Complete this training?</string>
+    <string name="parity_training_complete_body">%1$s is marked completed.</string>
+    <string name="parity_training_mint_cert">Also mint a certification from this training</string>
+    <string name="parity_mileage_link">Link mileage expense</string>
+    <string name="parity_mileage_unlink">Unlink</string>
+    <string name="parity_mileage_expense_label">Mileage expense ID</string>
+    <string name="parity_count_scan">Scan into count</string>
+    <string name="parity_overlay_title">Annotate photo</string>
+    <string name="parity_overlay_mode_label">Label</string>
+    <string name="parity_overlay_mode_circle">Circle</string>
+    <string name="parity_overlay_mode_rect">Rectangle</string>
+    <string name="parity_overlay_label_field">Label text</string>
+    <string name="parity_overlay_hint">Tap the photo to place the mark. Saving keeps the original photo untouched — the annotation rides on top.</string>
+    <string name="parity_overlay_version">Annotation version %1$d</string>
+    <string name="parity_overlay_save">Save annotation</string>
+    <string name="parity_overlay_remove">Remove annotation</string>
+    <string name="parity_overlay_remove_shape">Remove</string>
+    <string name="parity_overlay_remove_title">Remove this annotation?</string>
+    <string name="parity_overlay_remove_body">Every saved version of this photo\'s annotation is removed. The photo itself is not touched.</string>
 </resources>

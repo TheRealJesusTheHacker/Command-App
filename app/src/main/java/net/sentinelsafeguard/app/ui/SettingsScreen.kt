@@ -305,6 +305,29 @@ fun SettingsScreen(
         RecoveryCodesContent(viewModel)
         Spacer(Modifier.height(8.dp))
 
+        // PARITY-1731 (1.7.31): My devices — the full enrolled
+        // list the devices payload already carries (Settings
+        // previously surfaced only the current device, in "This
+        // device" above). Revoke rides the existing DELETE and
+        // refreshes the list. The CURRENT device is deliberately
+        // not revocable in the list: sign-out below is its revoke
+        // path and already carries the ends-this-phone's-access
+        // warning — the safer of the brief's two faithful options.
+        SectionHeader(stringResource(R.string.settings_devices_section))
+        DevicesCard(
+            viewModel = viewModel,
+            devices = devices,
+            onReload = {
+                scope.launch {
+                    try {
+                        devices = viewModel.api.devices()
+                    } catch (ignored: Exception) {
+                    }
+                }
+            },
+        )
+        Spacer(Modifier.height(8.dp))
+
         SectionHeader("Notifications")
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (notifPermissionGranted) {
@@ -567,6 +590,103 @@ fun SettingsScreen(
             },
             dismissButton = {
                 TextButton(onClick = { confirmSignOut = false }) { Text("Stay signed in") }
+            },
+        )
+    }
+}
+
+/**
+ * PARITY-1731 (1.7.31): the My devices card — every enrolled
+ * device from GET /api/app/devices with its added / last-used
+ * lines and the current-device marker. Revoke (non-current,
+ * not-yet-revoked rows only) confirms, calls the existing
+ * DELETE, and refreshes through [onReload]; refusals render in
+ * the card's error line. Row shaping lives in DevicesLogic.
+ */
+@Composable
+private fun DevicesCard(
+    viewModel: AppViewModel,
+    devices: List<DeviceInfo>?,
+    onReload: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var error by remember { mutableStateOf<String?>(null) }
+    var revokeTarget by remember { mutableStateOf<DevicesLogic.DeviceRow?>(null) }
+    Card(
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        border = BorderStroke(1.dp, SentinelOutline),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(sentinelCardBrush(SentinelSurface), RoundedCornerShape(16.dp)),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            when {
+                devices == null -> Text(
+                    "Loading…",
+                    color = SentinelMuted, style = MaterialTheme.typography.bodyMedium,
+                )
+                devices.isEmpty() -> Text(
+                    stringResource(R.string.settings_devices_empty),
+                    color = SentinelMuted, style = MaterialTheme.typography.bodyMedium,
+                )
+                else -> DevicesLogic.rows(devices).forEach { row ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(row.name, style = MaterialTheme.typography.bodyLarge)
+                                if (row.current) {
+                                    Spacer(Modifier.width(8.dp))
+                                    MirrorChip(stringResource(R.string.settings_devices_this))
+                                }
+                            }
+                            if (row.meta.isNotBlank()) {
+                                Text(
+                                    row.meta,
+                                    color = SentinelMuted,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                            }
+                            if (row.current) {
+                                Text(
+                                    stringResource(R.string.settings_devices_current_note),
+                                    color = SentinelMuted,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                            }
+                        }
+                        if (row.canRevoke) {
+                            TextButton(onClick = { revokeTarget = row }) {
+                                Text(
+                                    stringResource(R.string.settings_devices_revoke),
+                                    color = SentinelDanger,
+                                )
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                }
+            }
+            ActionErrorText(error)
+        }
+    }
+    revokeTarget?.let { row ->
+        ConfirmGate(
+            title = stringResource(R.string.settings_devices_revoke_title),
+            body = stringResource(R.string.settings_devices_revoke_body, row.name),
+            confirmLabel = stringResource(R.string.settings_devices_revoke),
+            onDismiss = { revokeTarget = null },
+            onConfirm = {
+                revokeTarget = null
+                scope.launch {
+                    try {
+                        viewModel.api.revokeDevice(row.id)
+                        error = null
+                        onReload()
+                    } catch (e: Exception) {
+                        error = plainError(e, "That device could not be revoked. Try again.")
+                    }
+                }
             },
         )
     }
