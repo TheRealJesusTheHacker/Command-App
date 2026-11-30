@@ -336,4 +336,27 @@
     <string name="parity_overlay_remove_shape">Remove</string>
     <string name="parity_overlay_remove_title">Remove this annotation?</string>
     <string name="parity_overlay_remove_body">Every saved version of this photo\'s annotation is removed. The photo itself is not touched.</string>
+
+    <!-- OWNERSHIP-TRANSFER-2026-11-30 (1.7.30): the ownership
+         transfer flow on the account surfaces (Settings in the
+         Command shell, My Profile in the portal shell). The
+         surface renders only for the Owner badge holder. -->
+    <string name="ownership_title">Ownership</string>
+    <string name="ownership_explainer">You hold the Owner badge. Ownership can be transferred to another existing account from here — your passphrase and a two-factor code are always required, exactly as on the web.</string>
+    <string name="ownership_button">Transfer ownership…</string>
+    <string name="ownership_recipient_title">Who receives ownership?</string>
+    <string name="ownership_recipient_body">Pick the existing account that receives the Owner badge. No new account is created.</string>
+    <string name="ownership_credentials_title">Confirm your identity</string>
+    <string name="ownership_credentials_body">Enter your own passphrase and a current code from your two-factor app. Both are always required, and the code can be used only once.</string>
+    <string name="ownership_passphrase_label">Your passphrase</string>
+    <string name="ownership_totp_label">Two-factor code</string>
+    <string name="ownership_continue">Continue</string>
+    <string name="ownership_back">Back</string>
+    <string name="ownership_cancel">Cancel</string>
+    <string name="ownership_confirm_title">Transfer ownership to %1$s?</string>
+    <string name="ownership_confirm_body">Type %1$s\'s exact sign-in name below to confirm. Ownership moves right away; you keep the Admin badge and every other badge you hold. This cannot be undone by you — only the new owner can transfer ownership onward.</string>
+    <string name="ownership_confirm_name_label">Recipient\'s exact sign-in name</string>
+    <string name="ownership_confirm_button">Transfer ownership</string>
+    <string name="ownership_failed">Ownership could not be transferred. Try again.</string>
+    <string name="ownership_done">Done</string>
 </resources>

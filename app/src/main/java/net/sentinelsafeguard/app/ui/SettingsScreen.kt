@@ -305,6 +305,15 @@ fun SettingsScreen(
         RecoveryCodesContent(viewModel)
         Spacer(Modifier.height(8.dp))
 
+        // OWNERSHIP-TRANSFER-2026-11-30 (1.7.30): the
+        // ownership-transfer flow — the content renders only
+        // when the ownership status payload names this
+        // account as the Owner badge holder (the gate lives
+        // in OwnershipLogic, off the server payload alone);
+        // every other account sees nothing here.
+        OwnershipTransferContent(viewModel)
+        Spacer(Modifier.height(8.dp))
+
         // PARITY-1731 (1.7.31): My devices — the full enrolled
         // list the devices payload already carries (Settings
         // previously surfaced only the current device, in "This

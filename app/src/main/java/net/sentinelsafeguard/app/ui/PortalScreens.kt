@@ -190,6 +190,12 @@ fun PortalProfileScreen(viewModel: AppViewModel, nav: NavController) {
         // carries in the Command shell (and the Admin
         // console's Security section before it).
         RecoveryCodesCard(viewModel)
+        // OWNERSHIP-TRANSFER-2026-11-30 (1.7.30): the
+        // ownership-transfer card — the card renders only
+        // for the Owner badge holder (it self-gates on the
+        // ownership status payload); every other account
+        // sees no card here at all.
+        OwnershipTransferCard(viewModel)
     }
 }
 

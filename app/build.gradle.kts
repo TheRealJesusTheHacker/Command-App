@@ -720,15 +720,18 @@ android {
         // sync-push (no b4g offline queue exists in the app),
         // invoice complete-payment (the Stripe session id
         // never rides an app payload), the Today DEFCON band
-        // (no app payload carries it). 1.7.30 is RESERVED for
-        // the ownership-transfer release (server-contract-
-        // blocked, building later); this release ships as
-        // 1.7.31 with versionCode 148 so install order stays
-        // monotonic regardless of which lands first.
-        // versionCode 148 steps over 147 so it upgrades in
-        // place over 1.7.29.
-        versionCode = 148
-        versionName = "1.7.31"
+        // (no app payload carries it). 1.7.30 was RESERVED
+        // for the ownership-transfer release — this build IS
+        // that release (OWNERSHIP-TRANSFER-2026-11-30): the
+        // transfer flow on the account surfaces (Settings +
+        // My Profile), holder-only by the status payload.
+        // versionCode 149 steps over 148 (1.7.31, already in
+        // the field) so this build upgrades in place over
+        // both 1.7.29 and 1.7.31 even though its versionName
+        // sorts lower — Android orders updates by
+        // versionCode alone.
+        versionCode = 149
+        versionName = "1.7.30"
 
         buildConfigField("String", "API_BASE_URL", "\"https://command.sentinelsafeguard.net\"")
         // The CF Access values are deliberately NOT build config
