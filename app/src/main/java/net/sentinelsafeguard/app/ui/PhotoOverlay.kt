@@ -90,6 +90,12 @@ fun PhotoOverlayDialog(
                 version = Phase3Logic.int(r, "version") ?: 0
                 shapes = Phase8bLogic.overlayShapeObjects(Phase3Logic.obj(r, "overlay"))
             }
+            // APP-PARITY-B3 (1.7.34): the §3.10 ride correction
+            // — an unknown photo now answers 200 {ok:false,
+            // found:false, message} instead of a mangled
+            // refusal. found:false IS the "no overlay yet"
+            // state: the editor opens empty, exactly as the
+            // web treats it — never as a load error.
         } catch (e: Exception) {
             error = plainError(e, "The annotation could not be loaded. Try again.")
         }

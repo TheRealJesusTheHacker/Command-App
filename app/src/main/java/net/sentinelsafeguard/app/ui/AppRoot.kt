@@ -353,6 +353,13 @@ private fun AppShell(
         "threatAccess" to (me?.threatAccess ?: false),
         "reviewsAccess" to (me?.reviewsAccess ?: false),
         "taxAccess" to (me?.taxAccess ?: false),
+        // APP-PARITY-B3 (1.7.34): the Developer entry rides
+        // the Owner badge or the Verified Dev badge — both
+        // are server-supplied /me facts; no local identity
+        // arithmetic decides it.
+        "devAccess" to ParityB3Logic.devNavVisible(
+            me?.user?.ownerBadge == true, me?.user?.devBadge == true,
+        ),
     )
     val taxOnly = me?.taxOnly ?: false
     val landing = MirrorNav.landingKey(role, taxOnly)
@@ -606,6 +613,13 @@ private fun AppShell(
                     // APP-PARITY-B2 (1.7.33): Service Plans
                     // (contract §2.3), seated in the Clients area.
                     composable("svcplans") { ServicePlansScreen(viewModel, nav) }
+                    // APP-PARITY-B3 (1.7.34): the
+                    // subcontractor's own jobs (Work group,
+                    // Subcontractor role only — MirrorNav
+                    // gates the entry) and the Developer
+                    // section (Intel group, devAccess flag).
+                    composable("subjobs") { SubcontractorJobsScreen(viewModel, nav) }
+                    composable("dev") { DevProjectsScreen(viewModel, nav) }
                     composable("cases") { CasesScreen(viewModel, nav) }
                     composable(
                         "case/{id}",
@@ -917,7 +931,11 @@ fun AdminConsoleScreen(viewModel: AppViewModel, nav: androidx.navigation.NavCont
         if (isOwner) {
             group
         } else {
-            group.copy(views = group.views.filter { it.key != "stripe" })
+            group.copy(
+                views = group.views.filter {
+                    it.key != "stripe" && it.key != "cfaccess"
+                },
+            )
         }
     }.filter { it.views.isNotEmpty() }
     // Do All 1.4.0 tool deck (Skyler: "More functional tools, not
@@ -983,6 +1001,8 @@ private fun adminToolPurpose(key: String): String = when (key) {
     "audit" -> "The full audit feed and Security Oversight."
     "lawai" -> "Law AI provider, daily cap, and its API key."
     "stripe" -> "Stripe payments — API credentials, connection test, and the account snapshot."
+    "cfaccess" -> "Cloudflare Access — API token, policy status, and reconcile. Owner only."
+    "platform" -> "Website-ticket sync and search-health diagnostics."
     "backups" -> "Server backup bundles — request, download, discard."
     "dmarc" -> "DMARC reports by source and domain. Read-only."
     "danger" -> "Workspace exports and revoke-all. Handle with care."
@@ -1106,6 +1126,11 @@ fun PortalShell(viewModel: AppViewModel) {
                     composable("portal_knowledge") { PortalKnowledgeScreen(viewModel, nav) }
                     composable("portal_status") { PortalStatusScreen(viewModel, nav) }
                     composable("portal_feedback") { PortalFeedbackScreen(viewModel, nav) }
+                    // APP-PARITY-B3 (1.7.34): the portal's
+                    // Batch 3 sections (contract §3.1–§3.3).
+                    composable("portal_my") { PortalMyScreen(viewModel, nav) }
+                    composable("portal_bookings") { PortalBookingsScreen(viewModel, nav) }
+                    composable("portal_secrets") { PortalSecretsScreen(viewModel, nav) }
                     // SOCIAL-177: the portal Social slice —
                     // Board + Messages + people directory only
                     // (SocialLogic.tabsFor enforces the EXACTLY

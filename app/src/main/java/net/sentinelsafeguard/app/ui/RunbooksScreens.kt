@@ -35,6 +35,10 @@ import net.sentinelsafeguard.app.data.api.RbRun
 import net.sentinelsafeguard.app.data.api.RbStep
 import net.sentinelsafeguard.app.data.api.SignOffResponse
 import net.sentinelsafeguard.app.data.api.Ticket
+import net.sentinelsafeguard.app.data.api.ticketSignoffDelete
+import net.sentinelsafeguard.app.data.api.ticketSignoffUpdate
+import androidx.compose.ui.res.stringResource
+import net.sentinelsafeguard.app.R
 import net.sentinelsafeguard.app.ui.theme.SentinelMuted
 
 /**
@@ -670,6 +674,77 @@ fun TicketSignOffCard(viewModel: AppViewModel, ticketId: Int, clientId: Int?) {
                     if (signed.summary.isNotBlank()) {
                         Spacer(Modifier.height(8.dp))
                         Text(signed.summary, style = MaterialTheme.typography.bodySmall)
+                    }
+                    // APP-PARITY-B3 (1.7.34): sign-off
+                    // edit/delete (contract §3.9) — the web
+                    // carries both buttons; the handlers
+                    // refuse both in their own words
+                    // (sign-offs are immutable once written)
+                    // and the refusal renders verbatim below.
+                    // That refusal IS the mirror.
+                    Spacer(Modifier.height(8.dp))
+                    var editName by remember { mutableStateOf(signed.signerName) }
+                    var confirmSignoffDelete by remember { mutableStateOf(false) }
+                    OutlinedTextField(
+                        value = editName,
+                        onValueChange = { editName = it },
+                        label = { Text(stringResource(R.string.b3_signoff_edit_label)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Row {
+                        Button(
+                            enabled = !busy && editName.isNotBlank(),
+                            onClick = {
+                                busy = true
+                                scope.launch {
+                                    try {
+                                        viewModel.api.ticketSignoffUpdate(
+                                            ticketId, editName.trim(),
+                                        )
+                                        reloadKey++
+                                    } catch (e: Exception) {
+                                        actionError = plainError(
+                                            e,
+                                            "That sign-off could not be updated. Try again.",
+                                        )
+                                    } finally {
+                                        busy = false
+                                    }
+                                }
+                            },
+                        ) { Text(stringResource(R.string.b3_signoff_edit)) }
+                        TextButton(onClick = { confirmSignoffDelete = true }) {
+                            Text(stringResource(R.string.b3_signoff_delete))
+                        }
+                    }
+                    if (confirmSignoffDelete) {
+                        ConfirmGate(
+                            stringResource(R.string.b3_signoff_delete),
+                            stringResource(R.string.b3_signoff_delete_body),
+                            stringResource(R.string.b3_delete),
+                            onDismiss = { confirmSignoffDelete = false },
+                            onConfirm = {
+                                confirmSignoffDelete = false
+                                busy = true
+                                scope.launch {
+                                    try {
+                                        viewModel.api.ticketSignoffDelete(ticketId)
+                                        reloadKey++
+                                    } catch (e: Exception) {
+                                        actionError = plainError(
+                                            e,
+                                            "That sign-off could not be deleted. Try again.",
+                                        )
+                                    } finally {
+                                        busy = false
+                                    }
+                                }
+                            },
+                        )
+                    }
+                    if (actionError != null) {
+                        Text(actionError!!, color = MaterialTheme.colorScheme.error)
                     }
                 } else {
                     Text(

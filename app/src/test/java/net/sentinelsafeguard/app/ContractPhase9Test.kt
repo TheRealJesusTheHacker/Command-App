@@ -156,7 +156,7 @@ class ContractPhase9Test {
     // ---- Role shapes: the three drawers ----
 
     @Test
-    fun portalShellIsExactlyTheThirteenWebViewsInOrder() {
+    fun portalShellIsExactlyTheSixteenWebViewsInOrder() {
         // SOCIAL-177: the web portal gained `social` ("The
         // Board") in its Messages & Alerts run at production
         // head 178 — the mirror follows the shell it mirrors.
@@ -164,6 +164,10 @@ class ContractPhase9Test {
         // gone from both shells on the owner's order — the
         // public download catalog lives on the public site
         // only, not inside Command.
+        // APP-PARITY-B3 (1.7.34): the portal's remaining web
+        // sections append in the B1/B2 nav-addition pattern —
+        // My Details (§3.1), Bookings (§3.2), Shared Secrets
+        // (§3.3) — sixteen views.
         assertEquals(
             listOf(
                 "My Profile", "Progress", "History", "Your Documents",
@@ -171,10 +175,11 @@ class ContractPhase9Test {
                 "The Board",
                 "My Sign-offs", "Contracts & Reports", "Knowledge",
                 "Status Board", "Feedback & Referrals",
+                "My Details", "Bookings", "Shared Secrets",
             ),
             MirrorNav.PORTAL_VIEWS.map { it.label },
         )
-        assertEquals(13, MirrorNav.PORTAL_VIEWS.map { it.key }.distinct().size)
+        assertEquals(16, MirrorNav.PORTAL_VIEWS.map { it.key }.distinct().size)
         assertEquals("portal_profile", MirrorNav.portalLandingKey())
         // No placeholder survives anywhere in the nav structure.
         assertTrue(MirrorNav.PORTAL_VIEWS.all { it.phase == null })

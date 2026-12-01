@@ -49,6 +49,11 @@ object MirrorNav {
                 // My Schedule instead of the full Schedule view;
                 // visibleGroups enforces the swap per role.
                 MirrorView("myschedule", "My Schedule"),
+                // APP-PARITY-B3 (1.7.34): the subcontractor's
+                // own jobs surface (contract §3.3) — visible
+                // only to the Subcontractor role, enforced in
+                // visibleGroups; the server scopes the jobs.
+                MirrorView("subjobs", "My Jobs"),
                 MirrorView("engagements", "Engagements"),
                 MirrorView("b4fdesk", "Runbooks & Sign-off"),
             )
@@ -102,6 +107,12 @@ object MirrorNav {
             "Intel", listOf(
                 MirrorView("liveintel", "Live Intel"),
                 MirrorView("osint", "OSINT", flag = "osintAccess"),
+                // APP-PARITY-B3 (1.7.34): the Developer section
+                // (contract §3.4) — the entry rides the
+                // devAccess flag (Owner badge or Verified Dev
+                // badge, both server-supplied /me facts); the
+                // server re-gates every call regardless.
+                MirrorView("dev", "Developer", flag = "devAccess"),
                 MirrorView("breachintel", "Breach Intel", flag = "breachAccess"),
                 MirrorView("threatintel", "Threat Intel", flag = "threatAccess"),
                 MirrorView("sentinelnews", "Sentinel News", flag = "newsAccess"),
@@ -144,7 +155,8 @@ object MirrorNav {
         MirrorView("b4jops", "Packets & Routes"),
     )
 
-    /** Admin console: 7 groups / 14 sections + injected DMARC.
+    /** Admin console: 8 groups / 16 sections + injected DMARC
+     *  (the Platform group arrived with APP-PARITY-B3, 1.7.34).
      *  Sections are built mirrors as of Phase 8B (hunt13);
      *  STRIPE-APP-2026-11-25 seats the Finance group (Stripe)
      *  after Law AI, where the web admin seats it. The Stripe
@@ -180,6 +192,17 @@ object MirrorNav {
         MirrorGroup(
             "Finance", listOf(
                 MirrorView("stripe", "Stripe" ),
+            )
+        ),
+        MirrorGroup(
+            // APP-PARITY-B3 (1.7.34): the Platform group —
+            // Cloudflare Access (owner-only like Stripe: the
+            // console hides the tile for non-owners) and the
+            // platform actions (website-ticket sync +
+            // search health), contract §3.5–§3.6.
+            "Platform", listOf(
+                MirrorView("cfaccess", "Cloudflare Access" ),
+                MirrorView("platform", "Platform" ),
             )
         ),
         MirrorGroup(
@@ -235,6 +258,14 @@ object MirrorNav {
         MirrorView("portal_knowledge", "Knowledge"),
         MirrorView("portal_status", "Status Board"),
         MirrorView("portal_feedback", "Feedback & Referrals"),
+        // APP-PARITY-B3 (1.7.34): the portal's remaining web
+        // sections — the "my" detail sections, booking +
+        // onboarding wizard, and shared secrets (contract
+        // §3.1–§3.3). Appended after the shipped order, like
+        // the B1/B2 nav additions.
+        MirrorView("portal_my", "My Details"),
+        MirrorView("portal_bookings", "Bookings"),
+        MirrorView("portal_secrets", "Shared Secrets"),
     )
 
     /** The employee-structure role names the app knows
@@ -388,7 +419,10 @@ object MirrorNav {
                         // web shell's own gate). The server is
                         // the real gate; the queue screen renders
                         // its refusal in its own words.
-                        (view.key != "grievancequeue" || GrievanceLogic.queueVisible(role))
+                        (view.key != "grievancequeue" || GrievanceLogic.queueVisible(role)) &&
+                        // APP-PARITY-B3: My Jobs is the
+                        // Subcontractor role's own surface only.
+                        (view.key != "subjobs" || role == "Subcontractor")
                 }
             )
         }.filter { it.views.isNotEmpty() }
@@ -437,6 +471,13 @@ fun mirrorViewIcon(key: String): Int = when (key) {
     "onboarding" -> R.drawable.ic_nav_onboarding
     // APP-PARITY-B2 (1.7.33): the service-plans calendar mark.
     "svcplans" -> R.drawable.ic_nav_svcplans
+    // APP-PARITY-B3 (1.7.34): the portal additions, the
+    // subcontractor mark, and the Developer mark.
+    "portal_my" -> R.drawable.ic_nav_portal_my
+    "portal_bookings" -> R.drawable.ic_nav_portal_bookings
+    "portal_secrets" -> R.drawable.ic_nav_portal_secrets
+    "subjobs" -> R.drawable.ic_nav_subjobs
+    "dev" -> R.drawable.ic_nav_dev
     "cf2assurance" -> R.drawable.ic_nav_cf2assurance
     "invoices" -> R.drawable.ic_nav_invoices
     "stripefin" -> R.drawable.ic_nav_stripefin
@@ -539,6 +580,13 @@ object MirrorCopy {
         "partners" to "Sentinel's partners — businesses we work with mutually: we do services for them and they do services for us. Partners live here, not in Clients, and a partner contact with a Command account gets the partner portal. Partners carry no Family/Friends tier.",
         "onboarding" to "Portal onboarding submissions and CSV-import staging awaiting staff review. Approving applies the submission — the client record is created or updated from it. Rejecting needs a note the client will see.",
         "svcplans" to "Recurring service plans per client: cadences that raise their own tickets, drafts to review before they go out, and the owner's live switch — plans are live by default, exactly as the server's own note on the surface says.",
+        // APP-PARITY-B3 (1.7.34): the Batch 3 sections in
+        // plain words.
+        "portal_my" to "Your retainer, maintenance windows, emergency contacts, locations, site profiles, and checklist runs — read from your own client record.",
+        "portal_bookings" to "Book a service from the open slots, see your bookings, and cancel before a booking starts. The onboarding wizard lives here too.",
+        "portal_secrets" to "Secrets Sentinel shared with you. Viewing a secret burns it — it can be seen exactly once, so be ready to keep it.",
+        "subjobs" to "The jobs assigned to you, and the upload drop for your work product.",
+        "dev" to "Developer project bundles from the archive. Downloading needs the Verified Dev badge or the Owner badge — the server checks on every call.",
         "cases" to "Every engagement as a working case — board, directory, and full case files.",
         "assets" to "Two registers, kept separate: Sentinel's own equipment first, then the gear tracked for clients.",
         "invoices" to "Real billing documents — line items, tax, a true lifecycle, and a printable invoice for every client.",

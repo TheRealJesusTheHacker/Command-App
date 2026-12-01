@@ -55,6 +55,13 @@ import net.sentinelsafeguard.app.data.api.automationRules
 import net.sentinelsafeguard.app.data.api.automationRulesApply
 import net.sentinelsafeguard.app.data.api.clientImport
 import net.sentinelsafeguard.app.data.api.clientImportConfirm
+import net.sentinelsafeguard.app.data.api.contractSignatureDelete
+import net.sentinelsafeguard.app.data.api.contractSignatureUpdate
+import net.sentinelsafeguard.app.data.api.fieldAssetImport
+import net.sentinelsafeguard.app.data.api.fieldSyncStatus
+import net.sentinelsafeguard.app.data.api.leadIngest
+import net.sentinelsafeguard.app.data.api.opsContractAudit
+import net.sentinelsafeguard.app.data.FieldSyncQueue
 import net.sentinelsafeguard.app.data.api.clientImportDirect
 import net.sentinelsafeguard.app.data.api.clientImportPreview
 import net.sentinelsafeguard.app.data.api.clientImportRollback
@@ -264,6 +271,143 @@ private fun OpsViewsScreen(viewModel: AppViewModel) {
         }) { Text("Save threshold") }
         ActionErrorText(error)
     }
+    // APP-PARITY-B3 (1.7.34): the per-contract audit export
+    // (contract §3.9) — the contract, its signatures, and its
+    // event trail in one payload (signature images never
+    // ride). The signature Update/Delete affordances ride
+    // the same rows: the handlers refuse both in their own
+    // words (signatures are immutable once written), and the
+    // refusal renders verbatim — that IS the mirror.
+    var auditContractId by remember { mutableStateOf("") }
+    var auditData by remember { mutableStateOf<JsonObject?>(null) }
+    var auditError by remember { mutableStateOf<String?>(null) }
+    var auditNotice by remember { mutableStateOf<String?>(null) }
+    var sigSigner by remember { mutableStateOf("") }
+    var sigDeleteTarget by remember { mutableStateOf<Int?>(null) }
+    val auditScope = rememberCoroutineScope()
+    MirrorCard(stringResource(R.string.b3_ops_audit_title)) {
+        TextFieldRow(
+            stringResource(R.string.b3_ops_audit_contract), auditContractId,
+            { auditContractId = it },
+        )
+        Button(
+            enabled = auditContractId.toIntOrNull() != null,
+            onClick = {
+                val cid = auditContractId.toIntOrNull() ?: return@Button
+                auditScope.launch {
+                    try {
+                        auditData = viewModel.api.opsContractAudit(cid)
+                        auditError = null
+                    } catch (e: Exception) {
+                        auditError = plainError(
+                            e, "The contract audit could not be loaded. Try again.",
+                        )
+                    }
+                }
+            },
+        ) { Text(stringResource(R.string.b3_ops_audit_load)) }
+        val export = auditData?.let { Phase3Logic.obj(it, "export") }
+        if (export != null) {
+            val contract = Phase3Logic.obj(export, "contract")
+            if (contract != null) {
+                NestedLines(stringResource(R.string.b3_ops_audit_contract), contract)
+            }
+            val signatures = Phase3Logic.arr(export, "signatures")
+            if (signatures.isNotEmpty()) {
+                Text(
+                    stringResource(R.string.b3_ops_audit_signatures),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                TextFieldRow(
+                    stringResource(R.string.b3_ops_audit_signer), sigSigner,
+                    { sigSigner = it },
+                )
+                signatures.forEach { sig ->
+                    val sigId = Phase3Logic.int(sig, "id")
+                    Row {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                Phase8bLogic.rowTitle(sig),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                            Text(
+                                Phase8bLogic.rowMeta(sig),
+                                color = SentinelMuted,
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                        if (sigId != null) {
+                            TextButton(onClick = {
+                                auditScope.launch {
+                                    try {
+                                        val r = viewModel.api
+                                            .contractSignatureUpdate(sigId, sigSigner)
+                                        auditNotice = Phase3Logic.str(r, "message")
+                                        auditError = null
+                                    } catch (e: Exception) {
+                                        auditError = plainError(
+                                            e,
+                                            "That signature could not be updated. Try again.",
+                                        )
+                                    }
+                                }
+                            }) { Text(stringResource(R.string.b3_update)) }
+                            TextButton(onClick = { sigDeleteTarget = sigId }) {
+                                Text(stringResource(R.string.b3_delete))
+                            }
+                        }
+                    }
+                }
+            }
+            val events = Phase3Logic.arr(export, "events")
+            if (events.isNotEmpty()) {
+                Text(
+                    stringResource(R.string.b3_ops_audit_events),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                events.forEach { event ->
+                    Text(
+                        Phase8bLogic.rowTitle(event),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        Phase8bLogic.rowMeta(event),
+                        color = SentinelMuted,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+            DetailLine(
+                stringResource(R.string.b3_ops_audit_generated),
+                Phase3Logic.str(export, "generatedAt"),
+            )
+        }
+        if (auditNotice != null) Text(auditNotice!!)
+        ActionErrorText(auditError)
+        if (sigDeleteTarget != null) {
+            val target = sigDeleteTarget!!
+            ConfirmGate(
+                stringResource(R.string.b3_ops_audit_sig_delete_title),
+                stringResource(R.string.b3_ops_audit_sig_delete_body),
+                stringResource(R.string.b3_delete),
+                onDismiss = { sigDeleteTarget = null },
+                onConfirm = {
+                    sigDeleteTarget = null
+                    auditScope.launch {
+                        try {
+                            val r = viewModel.api.contractSignatureDelete(target)
+                            auditNotice = Phase3Logic.str(r, "message")
+                            auditError = null
+                        } catch (e: Exception) {
+                            auditError = plainError(
+                                e, "That signature could not be deleted. Try again.",
+                            )
+                        }
+                    }
+                },
+            )
+        }
+    }
 }
 
 // ---- Pipeline & Field (web b3dfield) ----
@@ -336,6 +480,58 @@ private fun PipelineFieldScreen(viewModel: AppViewModel) {
                     }
                 }
             }) { Text("Confirm import") }
+        }
+        // APP-PARITY-B3 (1.7.34): fetch a staged batch by id
+        // (contract §3.9) — the batch, its counts, and its
+        // rows, read back exactly as staged.
+        var fetchId by remember { mutableStateOf("") }
+        var fetchedBatch by remember { mutableStateOf<JsonObject?>(null) }
+        Spacer(Modifier.height(8.dp))
+        TextFieldRow(
+            stringResource(R.string.b3_field_batch_id), fetchId, { fetchId = it },
+        )
+        Button(
+            enabled = fetchId.toIntOrNull() != null,
+            onClick = {
+                val fid = fetchId.toIntOrNull() ?: return@Button
+                scope.launch {
+                    try {
+                        val r = viewModel.api.fieldAssetImport(fid)
+                        fetchedBatch = Phase3Logic.obj(r, "batch")
+                        error = null
+                    } catch (e: Exception) {
+                        error = plainError(
+                            e, "That batch could not be loaded. Try again.",
+                        )
+                    }
+                }
+            },
+        ) { Text(stringResource(R.string.b3_field_batch_fetch)) }
+        val batch = fetchedBatch
+        if (batch != null) {
+            DetailLine(
+                stringResource(R.string.b3_field_batch_state),
+                Phase3Logic.str(batch, "state"),
+            )
+            DetailLine(
+                stringResource(R.string.b3_field_batch_file),
+                Phase3Logic.str(batch, "fileName"),
+            )
+            val counts = Phase3Logic.obj(batch, "counts")
+            if (counts != null) {
+                NestedLines(stringResource(R.string.b3_field_batch_counts), counts)
+            }
+            Phase3Logic.arr(batch, "rows").forEach { row ->
+                Text(
+                    Phase8bLogic.rowTitle(row),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    Phase8bLogic.rowMeta(row),
+                    color = SentinelMuted,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
         }
         if (notice != null) Text(notice!!)
         ActionErrorText(error)
@@ -410,11 +606,195 @@ private fun PipelineFieldScreen(viewModel: AppViewModel) {
                 }
             }) { Text("Start count") }
             OutlinedButton(onClick = {
-                act { viewModel.api.fieldScan(buildJsonObject { put("code", scanCode) }) }
+                // APP-PARITY-B3 (1.7.34): the §3.10 ride
+                // correction — an unknown code now answers
+                // 200 {ok:false, found:false, message} instead
+                // of a mangled refusal; the answer renders as
+                // this card's notice, verbatim.
+                countScope.launch {
+                    try {
+                        val r = viewModel.api.fieldScan(
+                            buildJsonObject { put("code", scanCode) },
+                        )
+                        val msg = Phase3Logic.str(r, "message")
+                        scanNotice = when {
+                            msg.isNotBlank() -> msg
+                            Phase3Logic.bool(r, "found") == true -> "Identified."
+                            else -> null
+                        }
+                        actError = null
+                        if (Phase3Logic.bool(r, "found") == true) reload()
+                    } catch (e: Exception) {
+                        actError = plainError(
+                            e, "That scan could not be run. Try again.",
+                        )
+                    }
+                }
             }) { Text("Scan") }
         }
         if (scanNotice != null) Text(scanNotice!!)
         ActionErrorText(actError)
+    }
+    // APP-PARITY-B3 (1.7.34): the field sync area (contract
+    // §3.9 + §3.11) — the on-device producer queue for
+    // POST /api/app/pipeline-field/sync-push and the server's
+    // own receipt read-back. Actions queued on the ticket
+    // surfaces (timers, checklist toggles, photo claims) land
+    // here; the note producer lives here. Receipts render
+    // from the server's sync-status payload — the queue's
+    // local state is never presented as the server's word.
+    val fieldContext = LocalContext.current
+    val syncQueue = remember {
+        FieldSyncQueue(fieldContext.applicationContext)
+    }
+    var queueEntries by remember { mutableStateOf(syncQueue.entries()) }
+    var syncNote by remember { mutableStateOf<String?>(null) }
+    var syncError by remember { mutableStateOf<String?>(null) }
+    var noteTicket by remember { mutableStateOf("") }
+    var noteText by remember { mutableStateOf("") }
+    var statusReload by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val syncScope = rememberCoroutineScope()
+    fun refreshQueue() {
+        queueEntries = syncQueue.entries()
+    }
+    fun flushQueue() {
+        syncScope.launch {
+            val report = syncQueue.flush(viewModel.api)
+            syncNote = when {
+                report.sent == 0 -> "Nothing queued to sync."
+                report.kept > 0 ->
+                    "Synced ${report.applied} — ${report.kept} kept with the " +
+                        "server's answer noted below."
+                else -> "Synced ${report.applied} action(s)."
+            }
+            refreshQueue()
+            statusReload?.invoke()
+        }
+    }
+    MirrorCard(stringResource(R.string.b3_fieldsync_title)) {
+        Text(
+            stringResource(R.string.b3_fieldsync_note),
+            color = SentinelMuted, style = MaterialTheme.typography.bodySmall,
+        )
+        val pending = queueEntries.filter {
+            it.status == net.sentinelsafeguard.app.data.FieldSyncStatus.PENDING
+        }
+        val kept = queueEntries.filter {
+            it.status != net.sentinelsafeguard.app.data.FieldSyncStatus.PENDING
+        }
+        if (pending.isEmpty() && kept.isEmpty()) {
+            Text(stringResource(R.string.b3_fieldsync_empty), color = SentinelMuted)
+        }
+        pending.forEach { entry ->
+            Row {
+                Text(
+                    ParityB3Logic.fieldSyncEntryLabel(entry.kind, entry.payload),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                MirrorChip(stringResource(R.string.b3_fieldsync_queued))
+            }
+        }
+        kept.forEach { entry ->
+            Row {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        ParityB3Logic.fieldSyncEntryLabel(entry.kind, entry.payload),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        listOf(entry.status.name, entry.detail ?: "")
+                            .filter { it.isNotBlank() }.joinToString(" · "),
+                        color = SentinelMuted,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                TextButton(onClick = {
+                    syncQueue.dismiss(entry.key)
+                    refreshQueue()
+                }) { Text(stringResource(R.string.b3_dismiss)) }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            stringResource(R.string.b3_fieldsync_note_title),
+            style = MaterialTheme.typography.titleSmall,
+        )
+        TextFieldRow(
+            stringResource(R.string.b3_fieldsync_note_ticket), noteTicket,
+            { noteTicket = it },
+        )
+        TextFieldRow(
+            stringResource(R.string.b3_fieldsync_note_text), noteText,
+            { noteText = it }, singleLine = false, minLines = 2,
+        )
+        Row {
+            Button(
+                enabled = noteTicket.toIntOrNull() != null && noteText.isNotBlank(),
+                onClick = {
+                    val tid = noteTicket.toIntOrNull() ?: return@Button
+                    syncQueue.enqueue(
+                        "note",
+                        buildJsonObject {
+                            put("ticketId", tid)
+                            put("text", noteText)
+                        },
+                    )
+                    noteText = ""
+                    syncNote = "Field note queued."
+                    refreshQueue()
+                    flushQueue()
+                },
+            ) { Text(stringResource(R.string.b3_fieldsync_note_add)) }
+            OutlinedButton(onClick = { flushQueue() }) {
+                Text(stringResource(R.string.b3_fieldsync_sync))
+            }
+        }
+        if (syncNote != null) Text(syncNote!!)
+        ActionErrorText(syncError)
+    }
+    AsyncCard(
+        stringResource(R.string.b3_fieldsync_status), "receipts",
+        loader = { viewModel.api.fieldSyncStatus() },
+    ) { data, reload ->
+        statusReload = reload
+        val totals = Phase3Logic.obj(data, "totals")
+        if (totals != null) {
+            DetailLine(
+                stringResource(R.string.b3_fieldsync_applied),
+                (Phase3Logic.int(totals, "applied") ?: 0).toString(),
+            )
+            DetailLine(
+                stringResource(R.string.b3_fieldsync_superseded),
+                (Phase3Logic.int(totals, "superseded") ?: 0).toString(),
+            )
+            DetailLine(
+                stringResource(R.string.b3_fieldsync_rejected),
+                (Phase3Logic.int(totals, "rejected") ?: 0).toString(),
+            )
+        }
+        val lastSync = Phase3Logic.str(data, "lastSyncAt")
+        if (lastSync.isNotBlank() && lastSync != "null") {
+            DetailLine(stringResource(R.string.b3_fieldsync_last), lastSync)
+        }
+        Phase3Logic.arr(data, "receipts").forEach { receipt ->
+            Text(
+                ParityB3Logic.fieldSyncEntryLabel(
+                    Phase3Logic.str(receipt, "kind"),
+                    Phase3Logic.obj(receipt, "payload") ?: receipt,
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(
+                listOfNotNull(
+                    Phase3Logic.str(receipt, "status").ifBlank { null },
+                    Phase3Logic.str(receipt, "detail").ifBlank { null },
+                    Phase3Logic.str(receipt, "syncedAt").ifBlank { null },
+                ).joinToString(" · "),
+                color = SentinelMuted,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
     }
 }
 
@@ -1087,6 +1467,72 @@ private fun PipelinePacketsScreen(viewModel: AppViewModel) {
                 })
             }
         }) { Text("Add lead") }
+        // APP-PARITY-B3 (1.7.34): lead INGEST (contract §3.9)
+        // — the dedupe-aware intake: the same lead arriving
+        // twice lands once, and the answer says which
+        // happened (created vs deduped, with the lead's id).
+        Spacer(Modifier.height(10.dp))
+        Text(
+            stringResource(R.string.b3_lead_ingest_title),
+            style = MaterialTheme.typography.titleSmall,
+        )
+        var ingBusiness by remember { mutableStateOf("") }
+        var ingContact by remember { mutableStateOf("") }
+        var ingEmail by remember { mutableStateOf("") }
+        var ingPhone by remember { mutableStateOf("") }
+        var ingService by remember { mutableStateOf("") }
+        var ingMessage by remember { mutableStateOf("") }
+        var ingSource by remember { mutableStateOf("") }
+        var ingExternal by remember { mutableStateOf("") }
+        var ingNotice by remember { mutableStateOf<String?>(null) }
+        var ingError by remember { mutableStateOf<String?>(null) }
+        val ingScope = rememberCoroutineScope()
+        TextFieldRow(stringResource(R.string.b3_lead_business), ingBusiness, { ingBusiness = it })
+        TextFieldRow(stringResource(R.string.b3_lead_contact), ingContact, { ingContact = it })
+        TextFieldRow(stringResource(R.string.b3_lead_email), ingEmail, { ingEmail = it })
+        TextFieldRow(stringResource(R.string.b3_lead_phone), ingPhone, { ingPhone = it })
+        TextFieldRow(stringResource(R.string.b3_lead_service), ingService, { ingService = it })
+        TextFieldRow(
+            stringResource(R.string.b3_lead_message), ingMessage, { ingMessage = it },
+            singleLine = false, minLines = 2,
+        )
+        TextFieldRow(stringResource(R.string.b3_lead_source), ingSource, { ingSource = it })
+        TextFieldRow(stringResource(R.string.b3_lead_external), ingExternal, { ingExternal = it })
+        Button(
+            enabled = ingBusiness.isNotBlank(),
+            onClick = {
+                ingScope.launch {
+                    try {
+                        val r = viewModel.api.leadIngest(buildJsonObject {
+                            put("business", ingBusiness)
+                            if (ingContact.isNotBlank()) put("contactName", ingContact)
+                            if (ingEmail.isNotBlank()) put("email", ingEmail)
+                            if (ingPhone.isNotBlank()) put("phone", ingPhone)
+                            if (ingService.isNotBlank()) put("serviceInterest", ingService)
+                            if (ingMessage.isNotBlank()) put("message", ingMessage)
+                            if (ingSource.isNotBlank()) put("source", ingSource)
+                            if (ingExternal.isNotBlank()) put("externalId", ingExternal)
+                        })
+                        val lid = Phase3Logic.int(r, "id")
+                        ingNotice = when {
+                            Phase3Logic.bool(r, "deduped") == true ->
+                                "Already on file — lead #${lid ?: ""}."
+                            Phase3Logic.bool(r, "created") == true ->
+                                "Lead #${lid ?: ""} created."
+                            else -> Phase3Logic.str(r, "message").ifBlank { "Ingested." }
+                        }
+                        ingError = null
+                        reload()
+                    } catch (e: Exception) {
+                        ingError = plainError(
+                            e, "That lead could not be ingested. Try again.",
+                        )
+                    }
+                }
+            },
+        ) { Text(stringResource(R.string.b3_lead_ingest_run)) }
+        if (ingNotice != null) Text(ingNotice!!)
+        ActionErrorText(ingError)
         ActionErrorText(error)
         if (confirmConvert != null) {
             val target = confirmConvert!!

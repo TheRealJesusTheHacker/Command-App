@@ -28,6 +28,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import net.sentinelsafeguard.app.R
+import net.sentinelsafeguard.app.data.FieldSyncQueue
+import net.sentinelsafeguard.app.data.OfflineLogic
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import kotlinx.coroutines.launch
@@ -308,6 +312,13 @@ private fun PhotosCard(viewModel: AppViewModel, ticket: Ticket) {
     val context = LocalContext.current
     var caption by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
+    var notice by remember { mutableStateOf<String?>(null) }
+    // APP-PARITY-B3 (1.7.34): the sync-push producer queue
+    // (contract §3.11) — a landed upload leaves a photo claim
+    // {ticketId, sha256} for the server to match against the
+    // stored bytes; a transport failure queues the claim too
+    // (awaiting_upload semantics server-side).
+    val syncQueue = remember { FieldSyncQueue(context.applicationContext) }
     var viewPhoto by remember { mutableStateOf<ByteArray?>(null) }
     // PARITY-1731 (1.7.31): the photo-overlay editor's target.
     var annotatePhoto by remember { mutableStateOf<Int?>(null) }
@@ -317,15 +328,59 @@ private fun PhotosCard(viewModel: AppViewModel, ticket: Ticket) {
     ) { uri ->
         if (uri != null) {
             scope.launch {
+                val bytes = try {
+                    context.contentResolver.openInputStream(uri)?.readBytes()
+                } catch (e: Exception) {
+                    null
+                }
+                if (bytes == null) {
+                    error = plainError(
+                        IllegalStateException("unreadable"),
+                        "The photo could not be read. Try again.",
+                    )
+                    return@launch
+                }
+                val name = uri.lastPathSegment?.substringAfterLast('/') ?: "photo.jpg"
                 try {
-                    val bytes = context.contentResolver.openInputStream(uri)?.readBytes()
-                        ?: throw IllegalStateException("unreadable")
-                    val name = uri.lastPathSegment?.substringAfterLast('/') ?: "photo.jpg"
                     viewModel.api.uploadPhoto(ticket.id, bytes, name, caption)
                     caption = ""
+                    // The claim rides the producer queue and
+                    // flushes best-effort right away; the
+                    // server matches it to the stored upload
+                    // by hash (claim-first dedupe).
+                    syncQueue.enqueue(
+                        "photo",
+                        buildJsonObject {
+                            put("ticketId", ticket.id)
+                            put("sha256", ParityB3Logic.sha256Hex(bytes))
+                        },
+                    )
+                    notice = null
+                    scope.launch { syncQueue.flush(viewModel.api) }
                     reloadRef?.invoke()
                 } catch (e: Exception) {
-                    error = plainError(e, "The photo could not be uploaded. Try again.")
+                    if (OfflineLogic.shouldQueue(e)) {
+                        // The server never answered — the
+                        // upload may not have landed. The
+                        // claim queues anyway: if the bytes
+                        // never arrived it waits server-side
+                        // as awaiting_upload, and the note
+                        // says to re-upload when back online.
+                        syncQueue.enqueue(
+                            "photo",
+                            buildJsonObject {
+                                put("ticketId", ticket.id)
+                                put("sha256", ParityB3Logic.sha256Hex(bytes))
+                            },
+                        )
+                        notice = "You're offline — the photo claim is queued. " +
+                            "If the upload didn't reach the server, upload the " +
+                            "photo again when you're back, then sync from " +
+                            "Pipeline & Field."
+                        error = null
+                    } else {
+                        error = plainError(e, "The photo could not be uploaded. Try again.")
+                    }
                 }
             }
         }
@@ -374,6 +429,7 @@ private fun PhotosCard(viewModel: AppViewModel, ticket: Ticket) {
         }
         TextFieldRow("Caption for the next upload", caption, { caption = it })
         Button(onClick = { picker.launch("image/*") }) { Text("Upload photo") }
+        if (notice != null) Text(notice!!)
         ActionErrorText(error)
         viewPhoto?.let { bytes ->
             val bitmap = remember(bytes) { decodeForDisplay(bytes) }
@@ -596,6 +652,13 @@ private fun CannedResponsesCard(viewModel: AppViewModel, ticket: Ticket) {
 @Composable
 private fun TimeTrackingCard(viewModel: AppViewModel, ticket: Ticket) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    // APP-PARITY-B3 (1.7.34): the sync-push producer queue
+    // (contract §3.11) — a timer start/stop the server never
+    // answered queues here with its tap time as clientTs and
+    // syncs from the field sync area (Pipeline & Field).
+    val syncQueue = remember { FieldSyncQueue(context.applicationContext) }
+    var queueVersion by remember { mutableStateOf(0) }
     var description by remember { mutableStateOf("") }
     var minutes by remember { mutableStateOf("") }
     var rate by remember { mutableStateOf("") }
@@ -612,6 +675,30 @@ private fun TimeTrackingCard(viewModel: AppViewModel, ticket: Ticket) {
     ) { data, reload ->
         val entries = Phase3Logic.arr(data, "entries")
         val running = Phase3Logic.obj(data, "running")
+        // A queued (not yet synced) timer start for this
+        // ticket shows as its own row with a Queue stop —
+        // the stop chains to the start by startKey, exactly
+        // as the handler resolves it.
+        val queuedStart = remember(queueVersion) {
+            syncQueue.pendingTimerStart(ticket.id)
+        }
+        if (queuedStart != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.b3_timer_queued),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Button(onClick = {
+                    syncQueue.enqueue(
+                        "timer_stop",
+                        buildJsonObject { put("startKey", queuedStart.key) },
+                    )
+                    queueVersion++
+                    notice = "Stop queued — both actions sync in order."
+                }) { Text(stringResource(R.string.b3_timer_queue_stop)) }
+            }
+        }
         if (running != null) {
             val rid = Phase3Logic.int(running, "id")
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -625,7 +712,25 @@ private fun TimeTrackingCard(viewModel: AppViewModel, ticket: Ticket) {
                         try {
                             viewModel.api.stopTimer(rid); reload()
                         } catch (e: Exception) {
-                            error = plainError(e, "The timer could not be stopped. Try again.")
+                            if (OfflineLogic.shouldQueue(e)) {
+                                val pendingStart = syncQueue.pendingTimerStart(ticket.id)
+                                syncQueue.enqueue(
+                                    "timer_stop",
+                                    buildJsonObject {
+                                        if (pendingStart != null) {
+                                            put("startKey", pendingStart.key)
+                                        } else {
+                                            put("entryId", rid)
+                                        }
+                                    },
+                                )
+                                queueVersion++
+                                notice = "You're offline — the stop is queued " +
+                                    "and will sync in order."
+                                error = null
+                            } else {
+                                error = plainError(e, "The timer could not be stopped. Try again.")
+                            }
                         }
                     }
                 }) { Text("Stop timer") }
@@ -640,7 +745,31 @@ private fun TimeTrackingCard(viewModel: AppViewModel, ticket: Ticket) {
                                 viewModel.api.startTimer(ticket.id, description, billable)
                                 description = ""; reload()
                             } catch (e: Exception) {
-                                error = plainError(e, "The timer could not be started. Try again.")
+                                if (OfflineLogic.shouldQueue(e)) {
+                                    // The tap time IS the
+                                    // start time the handler
+                                    // records (clientTs) — the
+                                    // queued shape carries no
+                                    // billable flag; the
+                                    // handler bills queued
+                                    // starts as manual time.
+                                    syncQueue.enqueue(
+                                        "timer_start",
+                                        buildJsonObject {
+                                            put("ticketId", ticket.id)
+                                            if (description.isNotBlank()) {
+                                                put("description", description)
+                                            }
+                                        },
+                                    )
+                                    description = ""
+                                    queueVersion++
+                                    notice = "You're offline — the timer start " +
+                                        "is queued and will sync in order."
+                                    error = null
+                                } else {
+                                    error = plainError(e, "The timer could not be started. Try again.")
+                                }
                             }
                         }
                     },
@@ -867,6 +996,14 @@ private fun PlaybooksCard(viewModel: AppViewModel) {
 @Composable
 private fun ChecklistRunsCard(viewModel: AppViewModel, ticket: Ticket) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    // APP-PARITY-B3 (1.7.34): the sync-push producer queue
+    // (contract §3.11) — a checklist toggle the server never
+    // answered queues as {runId, index, done}; the checkbox
+    // holds the queued value locally until the sync lands.
+    val syncQueue = remember { FieldSyncQueue(context.applicationContext) }
+    var queuedToggles by remember { mutableStateOf<Map<Int, Boolean>>(emptyMap()) }
+    var queueNotice by remember { mutableStateOf<String?>(null) }
     var templateName by remember { mutableStateOf("") }
     var templateItems by remember { mutableStateOf("") }
     var openRun by remember { mutableStateOf<JsonObject?>(null) }
@@ -950,14 +1087,31 @@ private fun ChecklistRunsCard(viewModel: AppViewModel, ticket: Ticket) {
             Phase3Logic.arr(run, "items").forEachIndexed { index, item ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(
-                        checked = Phase3Logic.bool(item, "done") == true,
+                        checked = queuedToggles[index]
+                            ?: (Phase3Logic.bool(item, "done") == true),
                         onCheckedChange = { done ->
                             if (rid != null) scope.launch {
                                 try {
                                     viewModel.api.completeChecklistItem(rid, index, done)
+                                    queuedToggles = queuedToggles - index
                                     openRun = viewModel.api.checklistRun(rid)
                                 } catch (e: Exception) {
-                                    error = plainError(e, "The item could not be updated. Try again.")
+                                    if (OfflineLogic.shouldQueue(e)) {
+                                        syncQueue.enqueue(
+                                            "checklist",
+                                            buildJsonObject {
+                                                put("runId", rid)
+                                                put("index", index)
+                                                put("done", done)
+                                            },
+                                        )
+                                        queuedToggles = queuedToggles + (index to done)
+                                        queueNotice = "You're offline — the check " +
+                                            "is queued and will sync in order."
+                                        error = null
+                                    } else {
+                                        error = plainError(e, "The item could not be updated. Try again.")
+                                    }
                                 }
                             }
                         },
@@ -965,6 +1119,7 @@ private fun ChecklistRunsCard(viewModel: AppViewModel, ticket: Ticket) {
                     Text(Phase3Logic.str(item, "label"), style = MaterialTheme.typography.bodyMedium)
                 }
             }
+            if (queueNotice != null) Text(queueNotice!!)
             if (Phase3Logic.bool(run, "signed") != true && rid != null) {
                 TextFieldRow("Sign-off name", signoffName, { signoffName = it })
                 Button(

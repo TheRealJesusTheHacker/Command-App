@@ -782,8 +782,36 @@ android {
         // invoice complete-payment action, gated on the detail
         // payload's stripeSessionId. versionCode 151 steps
         // over 150 so it upgrades in place.
-        versionCode = 151
-        versionName = "1.7.33"
+        // 1.7.34: APP-PARITY-B3-2026-11-30 — parity Batch 3
+        // (portal & platform flows), the app mirrors of the
+        // frozen contract (APP-PARITY-CONTRACT-2026-11-30 §3):
+        // (1) PORTAL MY — retainer, maintenance windows,
+        // emergency contacts, locations, site profiles,
+        // checklists in the portal shell. (2) BOOKING +
+        // WIZARD — slots → book → my bookings → cancel, and
+        // the four-step onboarding wizard (save → submit).
+        // (3) SUBCONTRACTOR — own jobs (assignment-scoped) +
+        // binary upload; portal shared secrets with honest
+        // burn-on-view. (4) DEVELOPER — projects list +
+        // bundle download, badge-gated. (5) CF ACCESS admin —
+        // owner-only status / write-only token / reconcile.
+        // (6) PLATFORM — website-ticket sync (status, not
+        // refusal) + search-health view. (7) AUTOMATIONS —
+        // config edit + dismiss + the drafts rendered as
+        // full rows. (8) PARTIALS — sign-off edit/delete,
+        // contract audit export, signature update/delete,
+        // saved-view rename, backup download on the app twin
+        // route, asset-import batch fetch, field sync status,
+        // staff packet document, lead ingest, calendar-sync
+        // RUN, tab-matrix read. (9) CTOS SETTINGS — key /
+        // proxy / gate writes (write-only secrets). (10)
+        // DEFCON band on Today. (11) SYNC-PUSH producer —
+        // the field queue for timers / checklists / photos /
+        // notes with per-action idempotency keys + receipts.
+        // versionCode 152 steps over 151 so it upgrades in
+        // place.
+        versionCode = 152
+        versionName = "1.7.34"
 
         buildConfigField("String", "API_BASE_URL", "\"https://command.sentinelsafeguard.net\"")
         // The CF Access values are deliberately NOT build config

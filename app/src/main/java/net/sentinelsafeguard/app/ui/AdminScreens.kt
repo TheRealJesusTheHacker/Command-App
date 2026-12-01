@@ -60,8 +60,17 @@ import net.sentinelsafeguard.app.data.api.adminRoleTabs
 import net.sentinelsafeguard.app.data.api.adminRoles
 import net.sentinelsafeguard.app.data.api.adminSecuritySave
 import net.sentinelsafeguard.app.data.api.adminSettingsSave
+import net.sentinelsafeguard.app.data.api.adminTabMatrix
+import net.sentinelsafeguard.app.data.api.backupBundleDownload
+import net.sentinelsafeguard.app.data.api.cfAccessReconcile
+import net.sentinelsafeguard.app.data.api.cfAccessSetToken
+import net.sentinelsafeguard.app.data.api.cfAccessStatus
 import net.sentinelsafeguard.app.data.api.exportFull
 import net.sentinelsafeguard.app.data.api.exportWorkspace
+import net.sentinelsafeguard.app.data.api.searchHealth
+import net.sentinelsafeguard.app.data.api.websiteTicketsSync
+import net.sentinelsafeguard.app.R
+import androidx.compose.ui.res.stringResource
 import net.sentinelsafeguard.app.ui.theme.SentinelMuted
 
 /**
@@ -111,6 +120,13 @@ fun AdminSectionScreen(viewModel: AppViewModel, nav: NavController, sectionKey: 
                     // for non-owners and the panel re-checks
                     // before rendering).
                     "stripe" -> AdminStripePanel(viewModel)
+                    // APP-PARITY-B3 (1.7.34): Cloudflare Access
+                    // (owner-only, like Stripe — the console
+                    // hides the tile for non-owners and the
+                    // panel re-checks) and the Platform section
+                    // (website-ticket sync + search health).
+                    "cfaccess" -> AdminCfAccess(viewModel)
+                    "platform" -> AdminPlatform(viewModel)
                     "backups" -> AdminBackups(viewModel)
                     "dmarc" -> AdminDmarc(viewModel)
                     "danger" -> AdminDanger(viewModel)
@@ -292,6 +308,45 @@ private fun AdminRoles(viewModel: AppViewModel) {
                 )
             }
         }) { Text("Save tabs") }
+    }
+    // APP-PARITY-B3 (1.7.34): the tab-matrix READ (contract
+    // §3.9) beside the tab-permissions write above — the
+    // server's full tabs × roles matrix, rendered as rows.
+    AsyncCard(
+        stringResource(R.string.b3_tab_matrix), "tabs",
+        loader = { viewModel.api.adminTabMatrix() },
+    ) { data, _ ->
+        val tabs = Phase3Logic.arr(data, "tabs")
+        val roles = Phase3Logic.arrRaw(data, "roles")
+        Text(
+            stringResource(R.string.b3_tab_matrix_note),
+            color = SentinelMuted, style = MaterialTheme.typography.bodySmall,
+        )
+        tabs.forEach { tab ->
+            Text(
+                Phase8bLogic.rowTitle(tab),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(
+                Phase8bLogic.rowMeta(tab),
+                color = SentinelMuted,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        if (roles.isNotEmpty()) {
+            Text(
+                stringResource(R.string.b3_tab_matrix_roles),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            roles.forEach { role ->
+                Text(
+                    (role as? kotlinx.serialization.json.JsonPrimitive)?.content
+                        ?: role.toString(),
+                    color = SentinelMuted,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
     }
     if (notice != null) Text(notice!!, modifier = Modifier.padding(horizontal = 16.dp))
     ActionErrorText(formError)
@@ -727,16 +782,22 @@ private fun AdminBackups(viewModel: AppViewModel) {
         // download path in the status payload and downloads
         // in-app; until the payload carries one, the bundle
         // still comes from Command on the web, as before.
-        val downloadUrl = Phase3Logic.strOrNull(data, "downloadUrl")
-        val bundleReady = state.equals("ready", ignoreCase = true) && downloadUrl != null
+        // APP-PARITY-B3 (1.7.34): the download now rides the
+        // APP twin route with the payload's single-use
+        // downloadToken (contract §3.9) — the status payload's
+        // downloadUrl is the WEB path (cookie session), which
+        // a device token cannot use. The token is burned
+        // server-side before any bytes move.
+        val downloadToken = Phase3Logic.strOrNull(data, "downloadToken")
+        val bundleReady = state.equals("ready", ignoreCase = true) && downloadToken != null
         DetailLine("State", Phase8bLogic.backupStateLabel(state))
         AnyLines(data, "state")
         Text(
             if (bundleReady) {
                 "The bundle is ready — download it here, or discard it below."
             } else {
-                "The bundle file itself downloads from Command on the web " +
-                    "with the single-use token this status issues — the app " +
+                "When the bundle is ready it downloads here, with the " +
+                    "single-use token this status issues — the app " +
                     "mirrors the full request / ready / discard state machine."
             },
             color = SentinelMuted, style = MaterialTheme.typography.bodySmall,
@@ -769,7 +830,7 @@ private fun AdminBackups(viewModel: AppViewModel) {
                 Text(downloadNote!!, color = SentinelMuted, style = MaterialTheme.typography.bodyMedium)
             }
         }
-        if (confirmDownload && downloadUrl != null) {
+        if (confirmDownload && downloadToken != null) {
             ConfirmGate(
                 "Download the full server backup?",
                 "This downloads the complete server backup bundle to this phone — " +
@@ -784,10 +845,10 @@ private fun AdminBackups(viewModel: AppViewModel) {
                     downloadNote = null
                     dlScope.launch {
                         val dir = File(context.cacheDir, "updates").apply { mkdirs() }
-                        val file = File(dir, backupFileName(downloadUrl))
+                        val file = File(dir, "sentinel-backup-bundle.gz")
                         try {
                             file.outputStream().buffered().use { out ->
-                                viewModel.api.backupDownload(downloadUrl) { chunk ->
+                                viewModel.api.backupBundleDownload(downloadToken) { chunk ->
                                     out.write(chunk)
                                     downloadedBytes += chunk.size
                                 }
@@ -839,6 +900,201 @@ private fun AdminBackups(viewModel: AppViewModel) {
                     act { viewModel.api.adminBackupDiscard() }
                 },
             )
+        }
+    }
+}
+
+/** APP-PARITY-B3 (1.7.34): Cloudflare Access admin
+ *  (contract §3.5) — OWNER only, gated on the server-supplied
+ *  owner fact exactly like the Stripe panel (the console
+ *  hides the tile; this panel re-checks; the server refuses
+ *  non-owners in its own words regardless). The API token is
+ *  write-only: typed, sent once, cleared — it is never
+ *  echoed by the status payload, never stored, never logged. */
+@Composable
+private fun AdminCfAccess(viewModel: AppViewModel) {
+    if (!StripeLogic.ownerVisible(viewModel.me?.user)) {
+        Text(
+            stringResource(R.string.b3_cf_owner_only),
+            color = SentinelMuted,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+        return
+    }
+    val scope = rememberCoroutineScope()
+    var token by remember { mutableStateOf("") }
+    var notice by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var confirmReconcile by remember { mutableStateOf(false) }
+    AsyncCard(
+        stringResource(R.string.b3_cf_title), "cfaccess",
+        loader = { viewModel.api.cfAccessStatus() },
+    ) { data, reload ->
+        DetailLine(
+            stringResource(R.string.b3_cf_configured),
+            if (Phase3Logic.bool(data, "configured") == true) "yes" else "no",
+        )
+        DetailLine(
+            stringResource(R.string.b3_cf_account),
+            Phase3Logic.str(data, "accountId"),
+        )
+        DetailLine(
+            stringResource(R.string.b3_cf_policy),
+            Phase3Logic.str(data, "policyName"),
+        )
+        DetailLine(
+            stringResource(R.string.b3_cf_app),
+            Phase3Logic.str(data, "appName"),
+        )
+        DetailLine(
+            stringResource(R.string.b3_cf_desired),
+            (Phase3Logic.int(data, "desiredCount") ?: 0).toString(),
+        )
+        DetailLine(
+            stringResource(R.string.b3_cf_pending),
+            (Phase3Logic.int(data, "pendingCount") ?: 0).toString(),
+        )
+        val last = Phase3Logic.obj(data, "lastReconcile")
+        if (last != null) {
+            NestedLines(stringResource(R.string.b3_cf_last), last)
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            stringResource(R.string.b3_cf_token_note),
+            color = SentinelMuted, style = MaterialTheme.typography.bodySmall,
+        )
+        OutlinedTextField(
+            value = token,
+            onValueChange = { token = it },
+            label = { Text(stringResource(R.string.b3_cf_token_label)) },
+            visualTransformation = PasswordVisualTransformation(),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        )
+        Row {
+            Button(
+                enabled = token.isNotBlank(),
+                onClick = {
+                    scope.launch {
+                        try {
+                            val r = viewModel.api.cfAccessSetToken(token)
+                            token = ""
+                            notice = if (Phase3Logic.bool(r, "configured") == true) {
+                                "Token saved — Cloudflare Access is configured."
+                            } else {
+                                "Saved."
+                            }
+                            error = null
+                            reload()
+                        } catch (e: Exception) {
+                            token = ""
+                            error = plainError(e, "The token could not be saved. Try again.")
+                        }
+                    }
+                },
+            ) { Text(stringResource(R.string.b3_cf_token_save)) }
+            OutlinedButton(onClick = { confirmReconcile = true }) {
+                Text(stringResource(R.string.b3_cf_reconcile))
+            }
+        }
+        if (notice != null) Text(notice!!)
+        ActionErrorText(error)
+        if (confirmReconcile) {
+            ConfirmGate(
+                stringResource(R.string.b3_cf_reconcile),
+                stringResource(R.string.b3_cf_reconcile_body),
+                stringResource(R.string.b3_cf_reconcile),
+                onDismiss = { confirmReconcile = false },
+                onConfirm = {
+                    confirmReconcile = false
+                    scope.launch {
+                        try {
+                            val r = viewModel.api.cfAccessReconcile()
+                            // _app_wrap status semantics: an
+                            // upstream API failure answers
+                            // ok:false + error AS the status —
+                            // rendered as the status it is.
+                            notice = if (Phase3Logic.bool(r, "ok") == false) {
+                                Phase3Logic.str(r, "error")
+                                    .ifBlank { "Reconcile did not complete." }
+                            } else {
+                                Phase3Logic.str(r, "message")
+                                    .ifBlank { "Reconciled." }
+                            }
+                            error = null
+                            reload()
+                        } catch (e: Exception) {
+                            error = plainError(e, "Reconcile could not be run. Try again.")
+                        }
+                    }
+                },
+            )
+        }
+    }
+}
+
+/** APP-PARITY-B3 (1.7.34): the Platform section (contract
+ *  §3.6) — the website-ticket sync (its answer is a STATUS
+ *  payload, rendered as status) and the search-health
+ *  diagnostics view. */
+@Composable
+private fun AdminPlatform(viewModel: AppViewModel) {
+    val scope = rememberCoroutineScope()
+    var notice by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var confirmSync by remember { mutableStateOf(false) }
+    MirrorCard(stringResource(R.string.b3_platform_sync_title)) {
+        Text(
+            stringResource(R.string.b3_platform_sync_note),
+            color = SentinelMuted, style = MaterialTheme.typography.bodySmall,
+        )
+        Spacer(Modifier.height(8.dp))
+        Button(onClick = { confirmSync = true }) {
+            Text(stringResource(R.string.b3_platform_sync_run))
+        }
+        if (notice != null) Text(notice!!)
+        ActionErrorText(error)
+        if (confirmSync) {
+            ConfirmGate(
+                stringResource(R.string.b3_platform_sync_run),
+                stringResource(R.string.b3_platform_sync_body),
+                stringResource(R.string.b3_platform_sync_run),
+                onDismiss = { confirmSync = false },
+                onConfirm = {
+                    confirmSync = false
+                    scope.launch {
+                        try {
+                            val r = viewModel.api.websiteTicketsSync()
+                            notice = listOfNotNull(
+                                Phase3Logic.int(r, "imported")
+                                    ?.let { "Imported: $it" },
+                                Phase3Logic.str(r, "lastSync").ifBlank { null }
+                                    ?.let { "Last sync: $it" },
+                                Phase3Logic.str(r, "lastError").ifBlank { null }
+                                    ?.let { "Last error: $it" },
+                                Phase3Logic.str(r, "message").ifBlank { null },
+                            ).joinToString("\n").ifBlank { "Sync run." }
+                            error = null
+                        } catch (e: Exception) {
+                            error = plainError(e, "The sync could not be run. Try again.")
+                        }
+                    }
+                },
+            )
+        }
+    }
+    AsyncCard(
+        stringResource(R.string.b3_platform_health_title), "stored",
+        loader = { viewModel.api.searchHealth() },
+    ) { data, _ ->
+        val live = Phase3Logic.obj(data, "live")
+        val stored = Phase3Logic.obj(data, "stored")
+        if (live != null) NestedLines(stringResource(R.string.b3_platform_health_live), live)
+        if (stored != null) {
+            NestedLines(stringResource(R.string.b3_platform_health_stored), stored)
+        }
+        if (live == null && stored == null) {
+            Text(stringResource(R.string.b3_platform_health_empty), color = SentinelMuted)
         }
     }
 }

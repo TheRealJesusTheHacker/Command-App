@@ -57,6 +57,13 @@ import kotlinx.serialization.json.put
 import net.sentinelsafeguard.app.data.api.ctosCase
 import net.sentinelsafeguard.app.data.api.ctosCaseReport
 import net.sentinelsafeguard.app.data.api.ctosClearCase
+import net.sentinelsafeguard.app.data.api.ctosSetGate
+import net.sentinelsafeguard.app.data.api.ctosSetKey
+import net.sentinelsafeguard.app.data.api.ctosSetProxy
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import net.sentinelsafeguard.app.R
 import net.sentinelsafeguard.app.data.api.ctosCreateCase
 import net.sentinelsafeguard.app.data.api.ctosDeleteCase
 import net.sentinelsafeguard.app.data.api.ctosExportCase
@@ -423,10 +430,21 @@ fun CtosScreen(viewModel: AppViewModel, onBack: () -> Unit) {
                     item {
                         MirrorCard("Source API keys") {
                             Text(
+                                // APP-PARITY-B3 (1.7.34): the
+                                // W-5 "web-only" line is retired
+                                // by the mirror ruling — the
+                                // Owner sets keys here too
+                                // (contract §3.10, the settings
+                                // card below). A key typed in the
+                                // app is sent once and sealed by
+                                // the server; it is never stored
+                                // on the phone and never shown
+                                // again — only its last four
+                                // characters ever come back.
                                 "Keys deepen tools that already work on free sources. " +
-                                    "They are set in web Command settings by the " +
-                                    "Owner — the app never asks for, accepts, or " +
-                                    "stores a key.",
+                                    "The Owner can set them here or in web Command " +
+                                    "settings — a key is sent once, sealed by the " +
+                                    "server, and never shown again.",
                                 color = SentinelMuted,
                                 style = MaterialTheme.typography.bodySmall,
                             )
@@ -480,8 +498,10 @@ fun CtosScreen(viewModel: AppViewModel, onBack: () -> Unit) {
                     // AUDIT-171 B-17 [OSINT]: the authorization gate
                     // rides every workspace payload and was never
                     // rendered. The registry state is shown here;
-                    // managing it stays owner-only on the web (the
-                    // payload's own canManage flag says who may).
+                    // managing it is owner-only (the payload's own
+                    // canManage flag says who may) — on the web
+                    // originally, and in the app since 1.7.34
+                    // (APP-PARITY-B3, contract §3.10).
                     CtosLogic.parseGate(data)?.let { gate ->
                         item { SectionHeader("Authorization gate", gate.entries.size) }
                         item {
@@ -511,18 +531,53 @@ fun CtosScreen(viewModel: AppViewModel, onBack: () -> Unit) {
                                             entry.clientLabel,
                                         ).filter { it.isNotBlank() }.joinToString(" · "),
                                     )
+                                    // APP-PARITY-B3 (1.7.34):
+                                    // gate revoke (contract
+                                    // §3.10) — owner managers
+                                    // only, per the payload's
+                                    // own canManage flag.
+                                    if (gate.canManage) {
+                                        TextButton(onClick = {
+                                            run {
+                                                viewModel.api.ctosSetGate(
+                                                    buildJsonObject {
+                                                        put("op", "revoke")
+                                                        put("id", entry.id)
+                                                    },
+                                                )
+                                                "Gate entry revoked."
+                                            }
+                                        }) { Text(stringResource(R.string.b3_ctos_gate_revoke)) }
+                                    }
                                 }
                                 Spacer(Modifier.height(6.dp))
                                 Text(
                                     if (gate.canManage) {
                                         "You are the owner — the registry is managed " +
-                                            "in web Command (Gate settings)."
+                                            "here or in web Command (Gate settings)."
                                     } else {
                                         "The registry is managed by the Owner in web Command."
                                     },
                                     color = SentinelMuted,
                                     style = MaterialTheme.typography.bodySmall,
                                 )
+                            }
+                        }
+                    }
+                    // APP-PARITY-B3 (1.7.34): CToS settings
+                    // (contract §3.10) — key / proxy / gate
+                    // writes, OWNER-gated server-side; the card
+                    // renders on the /me Owner-badge fact (the
+                    // Stripe/CF pattern). Key material and the
+                    // proxy password are write-only: sent once,
+                    // cleared from the form, never echoed —
+                    // the answers carry configured + last4 and
+                    // the password-free proxy summary only.
+                    if (viewModel.me?.user?.ownerBadge == true) {
+                        item { SectionHeader("CToS settings") }
+                        item {
+                            CtosSettingsCard(viewModel) { block ->
+                                run(block)
                             }
                         }
                     }
@@ -626,6 +681,206 @@ private fun NewCaseDialog(
 // ---------------------------------------------------------------------
 // Case view: findings (filtered) + artifacts + manual record
 // ---------------------------------------------------------------------
+
+/** APP-PARITY-B3 (1.7.34): the CToS settings card (contract
+ *  §3.10) — source key, egress proxy, and gate registration
+ *  writes. Rendered for the Owner only (the screen gates on
+ *  the /me Owner-badge fact; the handlers re-gate in-handler
+ *  regardless). Secrets discipline: the key and the proxy
+ *  password are write-only — typed, sent once, cleared from
+ *  the form; the answers carry configured + last4 and the
+ *  password-free proxy summary, never the material. */
+@Composable
+private fun CtosSettingsCard(
+    viewModel: AppViewModel,
+    onRun: (suspend () -> String?) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var keySource by remember { mutableStateOf("") }
+    var keyValue by remember { mutableStateOf("") }
+    var keyNote by remember { mutableStateOf<String?>(null) }
+    var proxyUrl by remember { mutableStateOf("") }
+    var proxyScheme by remember { mutableStateOf("") }
+    var proxyHost by remember { mutableStateOf("") }
+    var proxyPort by remember { mutableStateOf("") }
+    var proxyUser by remember { mutableStateOf("") }
+    var proxyPass by remember { mutableStateOf("") }
+    var proxySummary by remember { mutableStateOf<JsonObject?>(null) }
+    var proxyNote by remember { mutableStateOf<String?>(null) }
+    var gateTarget by remember { mutableStateOf("") }
+    var gateBasis by remember { mutableStateOf("") }
+    var gateRef by remember { mutableStateOf("") }
+    var gateNoteField by remember { mutableStateOf("") }
+    var formError by remember { mutableStateOf<String?>(null) }
+    MirrorCard(stringResource(R.string.b3_ctos_settings_title)) {
+        Text(
+            stringResource(R.string.b3_ctos_key_title),
+            style = MaterialTheme.typography.titleSmall,
+        )
+        TextFieldRow(
+            stringResource(R.string.b3_ctos_key_source), keySource, { keySource = it },
+        )
+        OutlinedTextField(
+            value = keyValue,
+            onValueChange = { keyValue = it },
+            label = { Text(stringResource(R.string.b3_ctos_key_value)) },
+            visualTransformation = PasswordVisualTransformation(),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        )
+        Button(
+            enabled = keySource.isNotBlank() && keyValue.isNotBlank(),
+            onClick = {
+                scope.launch {
+                    try {
+                        val r = viewModel.api.ctosSetKey(keySource.trim(), keyValue)
+                        keyValue = ""
+                        val last4 = Phase3Logic.str(r, "last4")
+                        keyNote = if (Phase3Logic.bool(r, "configured") == true) {
+                            if (last4.isNotBlank()) {
+                                "Configured — the key ends $last4."
+                            } else {
+                                "Configured."
+                            }
+                        } else {
+                            "Saved."
+                        }
+                        formError = null
+                    } catch (e: Exception) {
+                        keyValue = ""
+                        formError = plainError(e, "That key could not be saved. Try again.")
+                    }
+                }
+            },
+        ) { Text(stringResource(R.string.b3_ctos_key_save)) }
+        if (keyNote != null) Text(keyNote!!)
+
+        Spacer(Modifier.height(12.dp))
+        Text(
+            stringResource(R.string.b3_ctos_proxy_title),
+            style = MaterialTheme.typography.titleSmall,
+        )
+        TextFieldRow(
+            stringResource(R.string.b3_ctos_proxy_url), proxyUrl, { proxyUrl = it },
+        )
+        Text(
+            stringResource(R.string.b3_ctos_proxy_or),
+            color = SentinelMuted, style = MaterialTheme.typography.bodySmall,
+        )
+        TextFieldRow(
+            stringResource(R.string.b3_ctos_proxy_scheme), proxyScheme,
+            { proxyScheme = it },
+        )
+        TextFieldRow(
+            stringResource(R.string.b3_ctos_proxy_host), proxyHost, { proxyHost = it },
+        )
+        TextFieldRow(
+            stringResource(R.string.b3_ctos_proxy_port), proxyPort, { proxyPort = it },
+        )
+        TextFieldRow(
+            stringResource(R.string.b3_ctos_proxy_user), proxyUser, { proxyUser = it },
+        )
+        OutlinedTextField(
+            value = proxyPass,
+            onValueChange = { proxyPass = it },
+            label = { Text(stringResource(R.string.b3_ctos_proxy_pass)) },
+            visualTransformation = PasswordVisualTransformation(),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        )
+        Row {
+            Button(onClick = {
+                scope.launch {
+                    try {
+                        val body = buildJsonObject {
+                            if (proxyUrl.isNotBlank()) {
+                                put("proxyUrl", proxyUrl.trim())
+                            } else {
+                                if (proxyScheme.isNotBlank()) {
+                                    put("scheme", proxyScheme.trim())
+                                }
+                                if (proxyHost.isNotBlank()) {
+                                    put("host", proxyHost.trim())
+                                }
+                                proxyPort.toIntOrNull()?.let { put("port", it) }
+                                if (proxyUser.isNotBlank()) {
+                                    put("username", proxyUser.trim())
+                                }
+                                if (proxyPass.isNotBlank()) put("password", proxyPass)
+                            }
+                        }
+                        val r = viewModel.api.ctosSetProxy(body)
+                        proxyPass = ""
+                        proxySummary = Phase3Logic.obj(r, "proxy")
+                        proxyNote = "Proxy saved."
+                        formError = null
+                    } catch (e: Exception) {
+                        proxyPass = ""
+                        formError = plainError(e, "The proxy could not be saved. Try again.")
+                    }
+                }
+            }) { Text(stringResource(R.string.b3_ctos_proxy_save)) }
+            OutlinedButton(onClick = {
+                scope.launch {
+                    try {
+                        val r = viewModel.api.ctosSetProxy(buildJsonObject {})
+                        proxyPass = ""
+                        proxySummary = Phase3Logic.obj(r, "proxy")
+                        proxyNote = "Proxy cleared."
+                        formError = null
+                    } catch (e: Exception) {
+                        formError = plainError(e, "The proxy could not be cleared. Try again.")
+                    }
+                }
+            }) { Text(stringResource(R.string.b3_ctos_proxy_clear)) }
+        }
+        val summary = proxySummary
+        if (summary != null) {
+            NestedLines(stringResource(R.string.b3_ctos_proxy_title), summary)
+        }
+        if (proxyNote != null) Text(proxyNote!!)
+
+        Spacer(Modifier.height(12.dp))
+        Text(
+            stringResource(R.string.b3_ctos_gate_title),
+            style = MaterialTheme.typography.titleSmall,
+        )
+        TextFieldRow(
+            stringResource(R.string.b3_ctos_gate_target), gateTarget,
+            { gateTarget = it },
+        )
+        TextFieldRow(
+            stringResource(R.string.b3_ctos_gate_basis), gateBasis, { gateBasis = it },
+        )
+        TextFieldRow(
+            stringResource(R.string.b3_ctos_gate_ref), gateRef, { gateRef = it },
+        )
+        TextFieldRow(
+            stringResource(R.string.b3_ctos_gate_note), gateNoteField,
+            { gateNoteField = it },
+        )
+        Button(
+            enabled = gateTarget.isNotBlank() && gateBasis.isNotBlank(),
+            onClick = {
+                val body = buildJsonObject {
+                    put("target", gateTarget.trim())
+                    put("basisKind", gateBasis.trim())
+                    if (gateRef.isNotBlank()) put("basisRef", gateRef.trim())
+                    if (gateNoteField.isNotBlank()) put("note", gateNoteField.trim())
+                }
+                gateTarget = ""
+                gateBasis = ""
+                gateRef = ""
+                gateNoteField = ""
+                onRun {
+                    viewModel.api.ctosSetGate(body)
+                    "Gate target registered."
+                }
+            },
+        ) { Text(stringResource(R.string.b3_ctos_gate_add)) }
+        ActionErrorText(formError)
+    }
+}
 
 @Composable
 private fun CtosCaseScreen(

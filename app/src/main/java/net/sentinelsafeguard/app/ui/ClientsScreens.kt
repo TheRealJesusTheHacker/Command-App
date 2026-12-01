@@ -61,7 +61,10 @@ import net.sentinelsafeguard.app.data.api.deleteClientFilterPreset
 import net.sentinelsafeguard.app.data.api.deleteSavedView
 import net.sentinelsafeguard.app.data.api.saveClientFilterPreset
 import net.sentinelsafeguard.app.data.api.saveSavedView
+import net.sentinelsafeguard.app.data.api.savedViewRename
 import net.sentinelsafeguard.app.data.api.savedViews
+import androidx.compose.material3.AlertDialog
+import androidx.compose.ui.res.stringResource
 import net.sentinelsafeguard.app.ui.theme.SentinelMuted
 import net.sentinelsafeguard.app.ui.theme.SentinelSurfaceHigh
 
@@ -432,6 +435,9 @@ private fun ClientViewsBar(
     var error by remember { mutableStateOf<String?>(null) }
     var applied by remember { mutableStateOf<List<JsonObject>>(emptyList()) }
     var appliedLabel by remember { mutableStateOf<String?>(null) }
+    // APP-PARITY-B3 (1.7.34): saved-view rename dialog state.
+    var renameTarget by remember { mutableStateOf<Int?>(null) }
+    var renameName by remember { mutableStateOf("") }
 
     fun reload() {
         scope.launch {
@@ -500,8 +506,55 @@ private fun ClientViewsBar(
                             }
                         }
                     }) { Text("Delete") }
+                    // APP-PARITY-B3 (1.7.34): saved-view
+                    // rename (contract §3.9) — the dialog
+                    // below collects the new name; another
+                    // user's view answers "View not found."
+                    // and renders verbatim.
+                    TextButton(onClick = {
+                        renameTarget = vid
+                        renameName = Phase3Logic.str(view, "name")
+                    }) { Text(stringResource(R.string.b3_view_rename)) }
                 }
             }
+        }
+        if (renameTarget != null) {
+            val target = renameTarget!!
+            AlertDialog(
+                onDismissRequest = { renameTarget = null },
+                title = { Text(stringResource(R.string.b3_view_rename)) },
+                text = {
+                    TextFieldRow(
+                        stringResource(R.string.b3_view_rename_name),
+                        renameName, { renameName = it },
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        enabled = renameName.isNotBlank(),
+                        onClick = {
+                            renameTarget = null
+                            scope.launch {
+                                try {
+                                    viewModel.api.savedViewRename(
+                                        target, renameName.trim(),
+                                    )
+                                    reload()
+                                } catch (e: Exception) {
+                                    error = plainError(
+                                        e, "The view could not be renamed. Try again.",
+                                    )
+                                }
+                            }
+                        },
+                    ) { Text(stringResource(R.string.b3_view_rename)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { renameTarget = null }) {
+                        Text(stringResource(R.string.b3_cancel))
+                    }
+                },
+            )
         }
         if (appliedLabel != null) {
             Text(

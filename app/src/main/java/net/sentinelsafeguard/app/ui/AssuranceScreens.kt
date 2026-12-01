@@ -49,7 +49,10 @@ import net.sentinelsafeguard.app.data.api.saveAssuranceFirmDocument
 import net.sentinelsafeguard.app.data.api.saveAssurancePacket
 import net.sentinelsafeguard.app.data.api.saveAssuranceScan
 import net.sentinelsafeguard.app.data.api.setBackupCadence
+import net.sentinelsafeguard.app.data.api.staffPacketDocument
 import net.sentinelsafeguard.app.data.api.startAssuranceDisposal
+import androidx.compose.ui.res.stringResource
+import net.sentinelsafeguard.app.R
 import net.sentinelsafeguard.app.ui.theme.SentinelMuted
 
 /**
@@ -132,6 +135,43 @@ private fun PacketsCard(
                         }
                     }
                 }) { Text("Issue to portal") }
+            }
+            // APP-PARITY-B3 (1.7.34): the staff packet
+            // document (contract §3.9) — the packet's PDF in
+            // ANY state, drafts included (the staff read,
+            // distinct from the issued-only exports path and
+            // the portal's own document). The bytes arrive
+            // base64 in the payload and go straight to the
+            // share sheet.
+            if (pid != null) {
+                val docContext = LocalContext.current
+                TextButton(onClick = {
+                    scope.launch {
+                        try {
+                            val out = viewModel.api.staffPacketDocument(pid)
+                            val b64 = Phase3Logic.str(out, "pdfBase64")
+                            if (b64.isBlank()) {
+                                error = "That packet has no document yet."
+                            } else {
+                                val bytes = android.util.Base64.decode(
+                                    b64, android.util.Base64.DEFAULT,
+                                )
+                                shareBytes(
+                                    docContext,
+                                    "packet-$pid.pdf",
+                                    "application/pdf",
+                                    bytes,
+                                )
+                                notice = "Packet document ready."
+                                error = null
+                            }
+                        } catch (e: Exception) {
+                            error = plainError(
+                                e, "The packet document could not be loaded. Try again.",
+                            )
+                        }
+                    }
+                }) { Text(stringResource(R.string.b3_packet_document)) }
             }
         }
         Spacer(Modifier.height(8.dp))

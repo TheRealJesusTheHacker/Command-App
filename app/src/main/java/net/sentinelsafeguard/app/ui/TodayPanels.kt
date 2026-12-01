@@ -10,6 +10,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -21,6 +22,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import kotlinx.coroutines.async
@@ -34,7 +36,12 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.longOrNull
+import net.sentinelsafeguard.app.R
 import net.sentinelsafeguard.app.data.api.CalendarSyncResponse
+import net.sentinelsafeguard.app.data.api.automationsConfig
+import net.sentinelsafeguard.app.data.api.automationsDismiss
+import net.sentinelsafeguard.app.data.api.calendarSyncRun
+import net.sentinelsafeguard.app.data.api.todayDefcon
 import net.sentinelsafeguard.app.ui.theme.SentinelMuted
 
 /**
@@ -267,6 +274,10 @@ fun TodayPanels(viewModel: AppViewModel, nav: NavController) {
     var staffCerts by remember { mutableStateOf<JsonObject?>(null) }
     var estate by remember { mutableStateOf<JsonObject?>(null) }
     var calendar by remember { mutableStateOf<CalendarSyncResponse?>(null) }
+    // APP-PARITY-B3 (1.7.34): the DEFCON band payload
+    // (contract §3.12) — loaded with the fan-out; a failed
+    // load or a null side simply hides that side.
+    var defcon by remember { mutableStateOf<JsonObject?>(null) }
     var loaded by remember { mutableStateOf(false) }
     var reloadKey by remember { mutableStateOf(0) }
     var actionNote by remember { mutableStateOf<String?>(null) }
@@ -333,6 +344,13 @@ fun TodayPanels(viewModel: AppViewModel, nav: NavController) {
                     null
                 }
             }
+            val dDefcon = async {
+                try {
+                    viewModel.api.todayDefcon()
+                } catch (e: Exception) {
+                    null
+                }
+            }
             panels = dPanels.await()
             automations = dAutomations.await()
             digests = dDigests.await()
@@ -340,6 +358,7 @@ fun TodayPanels(viewModel: AppViewModel, nav: NavController) {
             staffCerts = dStaffCerts.await()
             estate = dEstate.await()
             calendar = dCalendar.await()
+            defcon = dDefcon.await()
         }
         loaded = true
     }
@@ -369,15 +388,22 @@ fun TodayPanels(viewModel: AppViewModel, nav: NavController) {
             onRetry = { reloadKey++ },
         )
 
+        // APP-PARITY-B3 (1.7.34): the DEFCON band (contract
+        // §3.12) — the server's whitelisted sides, verbatim;
+        // a null side hides, nothing is fabricated.
+        DefconBand(defcon)
+
         // Needs your tap (Expansion A2): the approvals inbox.
         // Draft-only law — Command's automations draft, NOTHING
         // auto-sends; every send below is the owner's own tap on
         // the same endpoints the Weekly digest queue uses
         // (POST /api/app/today/digests/{id}/send + /discard).
-        // Automation draft KINDS whose payloads are counts only
-        // (ticket drafts, review drafts, postmortems, lead
-        // packets) have no per-draft send endpoint in the API
-        // layer, so they list read-only with their counts.
+        // Automation draft KINDS (ticket drafts, review drafts,
+        // postmortems, lead packets) have no per-draft send
+        // endpoint anywhere, web included — they count here as
+        // the tap summary, and since 1.7.34 (APP-PARITY-B3)
+        // they render as FULL rows with dismiss in the
+        // Automations card below.
         val tapDigests = (digests?.arr("digests")?.mapNotNull { it as? JsonObject }
             ?: emptyList()).filter { digest ->
             val status = digest.str("status")?.lowercase() ?: ""
@@ -455,8 +481,9 @@ fun TodayPanels(viewModel: AppViewModel, nav: NavController) {
             }
             if (tapCounts.isNotEmpty()) {
                 Text(
-                    "These draft kinds have no phone send yet — they are " +
-                        "reviewed and sent from Command. Nothing sends itself.",
+                    "These drafts have no send anywhere — not on the phone, " +
+                        "not on the web. They render in full in the Automations " +
+                        "card below, where each can be dismissed. Nothing sends itself.",
                     color = SentinelMuted,
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -527,6 +554,75 @@ fun TodayPanels(viewModel: AppViewModel, nav: NavController) {
                     }
                 }
             }) { Text("Run") }
+            // APP-PARITY-B3 (1.7.34): the drafts as FULL rows
+            // (contract §3.8) — the payload has always carried
+            // them at its top level; the card used to read
+            // counts only. Draft-only law stands: there is no
+            // per-draft send anywhere, web included — a row
+            // can be reviewed here and dismissed, never sent.
+            val autoFull = automations
+            if (autoFull != null) {
+                Spacer(Modifier.height(8.dp))
+                ParityB3Logic.AUTOMATION_DRAFT_SECTIONS.forEach { (section, sectionLabel) ->
+                    val rows = Phase3Logic.arr(autoFull, section)
+                        .filter { ParityB3Logic.automationRowLive(section, it) }
+                    if (rows.isNotEmpty()) {
+                        Text(
+                            sectionLabel,
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                        val kind = ParityB3Logic.automationDismissKind(section)
+                        rows.forEach { row ->
+                            Row {
+                                Text(
+                                    ParityB3Logic.automationRowTitle(row),
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                                val rid = Phase3Logic.int(row, "id")
+                                if (kind != null && rid != null) {
+                                    TextButton(onClick = {
+                                        scope.launch {
+                                            try {
+                                                val r = viewModel.api
+                                                    .automationsDismiss(kind, rid)
+                                                actionNote = Phase3Logic.str(r, "message")
+                                                    .ifBlank { "Automation item dismissed." }
+                                                reloadKey++
+                                            } catch (e: Exception) {
+                                                actionNote = plainError(
+                                                    e,
+                                                    "That item could not be dismissed. Try again.",
+                                                )
+                                            }
+                                        }
+                                    }) { Text(stringResource(R.string.b3_dismiss)) }
+                                }
+                            }
+                        }
+                    }
+                }
+                // The config form (owner only, per the
+                // handler's own gate — the fields are the
+                // handler's real ones; see ParityB3Logic).
+                if (viewModel.me?.user?.ownerBadge == true) {
+                    AutomationConfigForm(autoFull.obj("config")) { body ->
+                        scope.launch {
+                            try {
+                                val r = viewModel.api.automationsConfig(body)
+                                actionNote = Phase3Logic.str(r, "message")
+                                    .ifBlank { "Automation configuration saved." }
+                                reloadKey++
+                            } catch (e: Exception) {
+                                actionNote = plainError(
+                                    e,
+                                    "The automation configuration could not be saved. Try again.",
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         // SLA — breaches & at risk (cfG/b08) + the scan action
@@ -763,7 +859,11 @@ fun TodayPanels(viewModel: AppViewModel, nav: NavController) {
             PanelRows(overdue?.items() ?: emptyList(), nav, "No restore tests are overdue.")
         }
 
-        // Calendar sync (Google) (b4h — read surface only)
+        // Calendar sync (Google) (b4h — read surface;
+        // APP-PARITY-B3 (1.7.34) adds the RUN trigger,
+        // contract §3.8: it fires the server's sync run and
+        // shows its status answer — the app never touches
+        // mail or calendar content itself.)
         MirrorCard("Calendar sync (Google)") {
             val cal = calendar
             if (cal == null) {
@@ -773,6 +873,26 @@ fun TodayPanels(viewModel: AppViewModel, nav: NavController) {
                 if (cal.lastSummary.isNotBlank()) Text(cal.lastSummary)
                 if (cal.note.isNotBlank()) {
                     Text(cal.note, color = SentinelMuted, style = MaterialTheme.typography.bodySmall)
+                }
+                if (viewModel.me?.user?.ownerBadge == true) {
+                    Spacer(Modifier.height(8.dp))
+                    Button(onClick = {
+                        scope.launch {
+                            try {
+                                val r = viewModel.api.calendarSyncRun()
+                                actionNote = Phase3Logic.str(r, "message")
+                                    .ifBlank {
+                                        Phase3Logic.str(r, "summary")
+                                            .ifBlank { "Calendar sync run." }
+                                    }
+                                reloadKey++
+                            } catch (e: Exception) {
+                                actionNote = plainError(
+                                    e, "The calendar sync could not be run. Try again.",
+                                )
+                            }
+                        }
+                    }) { Text(stringResource(R.string.b3_calsync_run)) }
                 }
             }
         }
