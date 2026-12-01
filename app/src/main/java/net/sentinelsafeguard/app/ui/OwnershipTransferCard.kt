@@ -67,6 +67,18 @@ import net.sentinelsafeguard.app.ui.theme.SentinelSurfaceLow
  * and every refusal in the dialog's error line, in the
  * server's own words, with the flow still open.
  *
+ * CONSEQUENCES (AUDIT-E1-H1-2026-12-01): the transfer
+ * moves control, not just the badge — the recipient
+ * takes the OWNER role in the same transaction, the
+ * caller's role becomes Admin, and the caller is signed
+ * out everywhere (web sessions ended, app devices
+ * revoked, this device included — so after a transfer
+ * lands here, the re-read above rides the standing
+ * session-expired path and the caller signs back in as
+ * Admin). The static copy states exactly this, in the
+ * web dialog's own facts; the success message itself
+ * still renders verbatim from the server.
+ *
  * TRUST MOMENT: no confetti, no celebration motion — plain
  * grave copy, red reserved for the entry action and the
  * final confirm. The passphrase and code live only in this

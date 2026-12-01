@@ -82,7 +82,9 @@ object OwnershipLogic {
 
     /** The success payload's message, verbatim — the web
      *  payload is the app payload ("Ownership transferred
-     *  to <name>."), and the mirror shows the server's
+     *  to <name>. You now hold the Admin role and have
+     *  been signed out everywhere — sign in again to
+     *  continue."), and the mirror shows the server's
      *  sentence, not a paraphrase. */
     fun successMessage(obj: JsonObject?): String =
         Phase3Logic.str(obj, "message")

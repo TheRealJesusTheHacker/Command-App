@@ -340,12 +340,19 @@
     <!-- OWNERSHIP-TRANSFER-2026-11-30 (1.7.30): the ownership
          transfer flow on the account surfaces (Settings in the
          Command shell, My Profile in the portal shell). The
-         surface renders only for the Owner badge holder. -->
+         surface renders only for the Owner badge holder.
+         COPY ALIGNED 1.7.38 (AUDIT-E1-H1-2026-12-01): the
+         server's transfer moves CONTROL, not just the badge —
+         the OWNER role moves in the same transaction and the
+         outgoing owner is signed out everywhere and signs
+         back in as Admin. The static copy below states the
+         same facts as the web dialog, the handler's success
+         message, and the notification emails. -->
     <string name="ownership_title">Ownership</string>
-    <string name="ownership_explainer">You hold the Owner badge. Ownership can be transferred to another existing account from here — your passphrase and a two-factor code are always required, exactly as on the web.</string>
+    <string name="ownership_explainer">Contingency only: this hands ownership — the Owner badge and the OWNER role — to another existing account, in a guarded flow (your passphrase, your two-factor code, and typing the new owner\'s name), exactly as on the web. You keep the Admin badge, become an Admin, and are signed out everywhere; the new owner can transfer it back.</string>
     <string name="ownership_button">Transfer ownership…</string>
     <string name="ownership_recipient_title">Who receives ownership?</string>
-    <string name="ownership_recipient_body">Pick the existing account that receives the Owner badge. No new account is created.</string>
+    <string name="ownership_recipient_body">This moves ownership of this Sentinel Command workspace — the Owner badge and the OWNER role — from your account to another existing account; no new account is created. No data or settings move, but you will be signed out everywhere (your web sessions end and your app devices are signed out) and you will hold the Admin badge and the Admin role when you sign back in. The new owner can transfer it back. Pick who receives ownership.</string>
     <string name="ownership_credentials_title">Confirm your identity</string>
     <string name="ownership_credentials_body">Enter your own passphrase and a current code from your two-factor app. Both are always required, and the code can be used only once.</string>
     <string name="ownership_passphrase_label">Your passphrase</string>
@@ -354,7 +361,7 @@
     <string name="ownership_back">Back</string>
     <string name="ownership_cancel">Cancel</string>
     <string name="ownership_confirm_title">Transfer ownership to %1$s?</string>
-    <string name="ownership_confirm_body">Type %1$s\'s exact sign-in name below to confirm. Ownership moves right away; you keep the Admin badge and every other badge you hold. This cannot be undone by you — only the new owner can transfer ownership onward.</string>
+    <string name="ownership_confirm_body">The Owner badge and the OWNER role leave your account the moment you confirm. You keep the Admin badge and every other badge you hold, you hold the Admin role, and you are signed out on every device — including this one — so sign in again to continue as an admin. This cannot be undone by you — only the new owner can transfer ownership onward. Type %1$s\'s exact sign-in name below to confirm.</string>
     <string name="ownership_confirm_name_label">Recipient\'s exact sign-in name</string>
     <string name="ownership_confirm_button">Transfer ownership</string>
     <string name="ownership_failed">Ownership could not be transferred. Try again.</string>

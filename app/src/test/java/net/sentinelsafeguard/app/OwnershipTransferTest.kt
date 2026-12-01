@@ -190,15 +190,59 @@ class OwnershipTransferTest {
 
     @Test
     fun successMessageIsTheServersVerbatim() = runTest {
+        // RE-PINNED in 1.7.38 (deliberate): the fixture
+        // transcribes the server's CURRENT success message.
+        // AUDIT-E1-H1 (2026-12-01) made the transfer move
+        // control, and the handler's sentence grew the
+        // Admin-role / signed-out clause — the 1.7.30
+        // fixture ("Ownership transferred to Omid.") predates
+        // the fix. The pinned property is unchanged: the app
+        // renders the server's sentence verbatim, never a
+        // paraphrase.
         val (api, _) = apiWith(
             200,
-            """{"ok":true,"message":"Ownership transferred to Omid.",
+            """{"ok":true,"message":"Ownership transferred to Omid. You now hold the Admin role and have been signed out everywhere — sign in again to continue.",
                "id":2,"newOwnerId":2,"previousOwnerId":1}""",
         )
         val r = api.ownershipTransfer(2, "passphrase", "123456", "Omid")
         assertEquals(
-            "Ownership transferred to Omid.",
+            "Ownership transferred to Omid. You now hold the Admin role and have been signed out everywhere — sign in again to continue.",
             OwnershipLogic.successMessage(r),
+        )
+    }
+
+    // ---- Static copy: the dialog states the real consequences ----
+
+    @Test
+    fun staticCopyStatesTheTransfersRealConsequences() {
+        // 1.7.38 (AUDIT-E1-H1-2026-12-01): the server's
+        // transfer moves control — the OWNER role moves
+        // with the badge, the outgoing owner's role becomes
+        // Admin, and they are signed out everywhere. The
+        // app's static dialog copy must state the same
+        // facts as the web dialog and the server's own
+        // messages; the old badge-only framing (keeping
+        // badges as the whole consequence) must not return.
+        val strings = listOf(
+            File("app/src/main/res/values/strings.xml"),
+            File("src/main/res/values/strings.xml"),
+        ).firstOrNull { it.isFile }?.readText()
+            ?: throw AssertionError("strings.xml not found")
+        // The aligned consequence facts are in the copy.
+        assertTrue(strings.contains("the Owner badge and the OWNER role"))
+        assertTrue(strings.contains("become an Admin"))
+        assertTrue(strings.contains("signed out everywhere"))
+        assertTrue(strings.contains("hold the Admin badge and the Admin role"))
+        assertTrue(strings.contains("signed out on every device"))
+        // The old badge-only fragments are gone.
+        assertFalse(
+            strings.contains("Ownership moves right away; you keep the Admin badge"),
+        )
+        assertFalse(
+            strings.contains("receives the Owner badge. No new account is created."),
+        )
+        assertFalse(
+            strings.contains("You hold the Owner badge. Ownership can be transferred"),
         )
     }
 

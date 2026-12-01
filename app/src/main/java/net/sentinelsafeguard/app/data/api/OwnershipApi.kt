@@ -22,9 +22,16 @@ import kotlinx.serialization.json.put
  *        with their own passphrase AND a live TOTP code
  *        (always both; the code is consumed on use) and
  *        confirms by typing the recipient's exact sign-in
- *        name. The move is atomic with an exactly-one-owner
- *        post-check and full rollback; the outgoing owner
- *        keeps Admin + every other badge.
+ *        name. The move is atomic with exactly-one-owner
+ *        post-checks (the Owner badge AND the OWNER role)
+ *        and full rollback. AUDIT-E1-H1-2026-12-01: the
+ *        transfer moves CONTROL, not just the badge — the
+ *        recipient takes the OWNER role in the same
+ *        transaction, the outgoing owner's role becomes
+ *        Admin, their web sessions are deleted and their
+ *        app devices revoked (they sign back in as Admin);
+ *        the outgoing owner keeps the Admin badge and
+ *        every other badge they hold.
  *
  * The POST body carries EXACTLY the web handler's arg names
  * (recipientId / passphrase / totpCode / confirmName) — the
