@@ -31,8 +31,12 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
 
+      # The -I init script pins the unit-test tasks' working directory
+      # to the repository root: the source-scan pin tests read app
+      # sources through repo-root-relative paths, as the estate harness
+      # runs them. See .github/ci-test-workdir.gradle.
       - name: Run the unit tests (both flavors)
-        run: ./gradlew :app:testStandardDebugUnitTest :app:testHuntDebugUnitTest --console=plain
+        run: ./gradlew -I .github/ci-test-workdir.gradle :app:testStandardDebugUnitTest :app:testHuntDebugUnitTest --console=plain
 
       - name: Build both flavors (debug + unsigned release compile proof)
         run: ./gradlew assembleDebug assembleRelease --console=plain

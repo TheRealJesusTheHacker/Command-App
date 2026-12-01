@@ -1,0 +1,20 @@
+// CI-only Gradle init script - passed with -I from
+// .github/workflows/android.yml; not part of the app build.
+//
+// The estate's source-scan pin tests (ParityB2Test, ParityB3Test,
+// Polish1735Test, SecurityFix1736Test, SecurityFix1737Test) read app
+// sources through paths relative to the REPOSITORY ROOT
+// (File("app/src/main/java/..."), File("app/proguard-rules.pro")),
+// matching the estate harness, which runs the suite from the root.
+// Gradle Test tasks default their working directory to the module
+// directory (app/), where those paths do not exist and every read
+// throws FileNotFoundException. Pin the test tasks' working directory
+// to the repository root so CI runs the same suite the same way.
+// No test is changed by this script.
+import org.gradle.api.tasks.testing.Test
+
+gradle.allprojects {
+    tasks.withType(Test).configureEach {
+        workingDir = rootProject.projectDir
+    }
+}
