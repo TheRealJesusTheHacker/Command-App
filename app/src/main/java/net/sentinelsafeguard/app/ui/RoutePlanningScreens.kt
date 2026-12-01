@@ -17,10 +17,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import net.sentinelsafeguard.app.R
+import net.sentinelsafeguard.app.data.api.clientLocationDelete
 import net.sentinelsafeguard.app.data.api.clientLocations
 import net.sentinelsafeguard.app.data.api.geocodeClientLocation
 import net.sentinelsafeguard.app.data.api.packetsConfig
@@ -147,6 +150,8 @@ private fun LocationEditorForm(
     var localError by remember(location?.id) { mutableStateOf<String?>(null) }
     var fillNote by remember(location?.id) { mutableStateOf<String?>(null) }
     var busy by remember(location?.id) { mutableStateOf(false) }
+    // APP-PARITY-B2 (1.7.33): the location delete confirm.
+    var confirmDeleteLocation by remember(location?.id) { mutableStateOf(false) }
 
     // Re-sync from the server record whenever the parent hands
     // down a changed one (a save's auto-fill lands this way).
@@ -297,7 +302,50 @@ private fun LocationEditorForm(
                 modifier = Modifier.padding(start = 8.dp),
             ) { Text("Save location") }
         }
+        // APP-PARITY-B2 (1.7.33): delete location (contract
+        // §2.6). The server refuses in its own words while
+        // records are still scoped to the location — the
+        // refusal renders verbatim below.
+        if (location != null) {
+            OutlinedButton(
+                enabled = !busy,
+                onClick = { confirmDeleteLocation = true },
+                modifier = Modifier.padding(top = 8.dp),
+            ) { Text(stringResource(R.string.location_delete)) }
+        }
         ActionErrorText(localError)
+    }
+    if (confirmDeleteLocation && location != null) {
+        ConfirmGate(
+            stringResource(R.string.location_delete_title),
+            stringResource(
+                R.string.location_delete_body,
+                location.name.ifBlank { "Location" },
+            ),
+            stringResource(R.string.location_delete),
+            onDismiss = { confirmDeleteLocation = false },
+            onConfirm = {
+                confirmDeleteLocation = false
+                val locId = location.id
+                if (locId != null) {
+                    busy = true
+                    scope.launch {
+                        try {
+                            val res = viewModel.api.clientLocationDelete(
+                                clientId, locId,
+                            )
+                            onSaved(Phase3Logic.str(res, "message"))
+                        } catch (e: Exception) {
+                            localError = plainError(
+                                e, "The location could not be deleted. Try again.",
+                            )
+                        } finally {
+                            busy = false
+                        }
+                    }
+                }
+            },
+        )
     }
 }
 

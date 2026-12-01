@@ -1,0 +1,14 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <!-- APP-PARITY-B2 (1.7.33): a calendar with its days
+         marked — a plan that recurs on a cadence. -->
+    <path android:fillColor="#FF000000"
+        android:pathData="M7 2h2v4h-2z"/>
+    <path android:fillColor="#FF000000"
+        android:pathData="M15 2h2v4h-2z"/>
+    <path android:fillColor="#FF000000"
+        android:pathData="M4 5h16c0.6 0 1 0.4 1 1v13c0 0.6 -0.4 1 -1 1h-16c-0.6 0 -1 -0.4 -1 -1v-13c0 -0.6 0.4 -1 1 -1zM5 10v8h14v-8z" android:fillType="evenOdd"/>
+    <path android:fillColor="#FF000000"
+        android:pathData="M8 12.2 a1.2 1.2 0 1 0 0.1 0zM12 12.2 a1.2 1.2 0 1 0 0.1 0zM16 12.2 a1.2 1.2 0 1 0 0.1 0zM8 15.8 a1.2 1.2 0 1 0 0.1 0zM12 15.8 a1.2 1.2 0 1 0 0.1 0z"/>
+</vector>

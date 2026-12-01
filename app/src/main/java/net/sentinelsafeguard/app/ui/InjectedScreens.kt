@@ -55,7 +55,9 @@ import net.sentinelsafeguard.app.data.api.automationRules
 import net.sentinelsafeguard.app.data.api.automationRulesApply
 import net.sentinelsafeguard.app.data.api.clientImport
 import net.sentinelsafeguard.app.data.api.clientImportConfirm
+import net.sentinelsafeguard.app.data.api.clientImportDirect
 import net.sentinelsafeguard.app.data.api.clientImportPreview
+import net.sentinelsafeguard.app.data.api.clientImportRollback
 import net.sentinelsafeguard.app.data.api.clientImports
 import net.sentinelsafeguard.app.data.api.clientOpsEmergency
 import net.sentinelsafeguard.app.data.api.clientOpsEmergencyDelete
@@ -104,16 +106,22 @@ import net.sentinelsafeguard.app.data.api.packetsRoute
 import net.sentinelsafeguard.app.data.api.packetsRouteOrder
 import net.sentinelsafeguard.app.data.api.packetsUrgentAck
 import net.sentinelsafeguard.app.data.api.parts
+import net.sentinelsafeguard.app.data.api.authorizationMarkAwaiting
+import net.sentinelsafeguard.app.data.api.authorizationVerify
 import net.sentinelsafeguard.app.data.api.pipelineChangeRequests
+import net.sentinelsafeguard.app.data.api.pipelineChangeSave
 import net.sentinelsafeguard.app.data.api.pipelineChangeStatus
 import net.sentinelsafeguard.app.data.api.pipelineChangeVerify
 import net.sentinelsafeguard.app.data.api.pipelineLeadConvert
 import net.sentinelsafeguard.app.data.api.pipelineLeadSave
 import net.sentinelsafeguard.app.data.api.pipelineLeadState
 import net.sentinelsafeguard.app.data.api.pipelineLeads
+import net.sentinelsafeguard.app.data.api.pipelineProposal
 import net.sentinelsafeguard.app.data.api.pipelineProposalDocument
+import net.sentinelsafeguard.app.data.api.pipelineProposalSave
 import net.sentinelsafeguard.app.data.api.pipelineProposalStatus
 import net.sentinelsafeguard.app.data.api.pipelineProposals
+import net.sentinelsafeguard.app.data.api.staffAuthorizations
 import net.sentinelsafeguard.app.data.api.reportBriefDelete
 import net.sentinelsafeguard.app.data.api.reportBriefGenerate
 import net.sentinelsafeguard.app.data.api.reportBriefMarkSent
@@ -1099,6 +1107,18 @@ private fun PipelinePacketsScreen(viewModel: AppViewModel) {
         var error by remember { mutableStateOf<String?>(null) }
         val act = rememberAction({ error = it }, { reload() })
         val context = LocalContext.current
+        // APP-PARITY-B2 (1.7.33): proposal authoring (contract
+        // §2.7) — create + edit for drafts, prefilled from the
+        // single read. Only drafts are editable (the payload's
+        // own status fact gates the Edit affordance).
+        var propEditingId by remember { mutableStateOf<Int?>(null) }
+        var propClientId by remember { mutableStateOf("") }
+        var propTitle by remember { mutableStateOf("") }
+        var propSummary by remember { mutableStateOf("") }
+        var propQuoteId by remember { mutableStateOf("") }
+        var propContractId by remember { mutableStateOf("") }
+        var propNotice by remember { mutableStateOf<String?>(null) }
+        val clientIdRequiredP = stringResource(R.string.form_client_id_required)
         Phase3Logic.arr(data, "proposals").forEach { proposal ->
             val pid = Phase3Logic.int(proposal, "id")
             Column {
@@ -1125,17 +1145,101 @@ private fun PipelinePacketsScreen(viewModel: AppViewModel) {
                                 }
                             }) { Text(status) }
                         }
+                        if (ParityB2Logic.proposalEditable(proposal)) {
+                            TextButton(onClick = {
+                                act {
+                                    val out = viewModel.api.pipelineProposal(pid)
+                                    val fresh = Phase3Logic.obj(out, "proposal")
+                                        ?: proposal
+                                    propEditingId = Phase3Logic.int(fresh, "id")
+                                    propClientId = Phase3Logic.int(fresh, "clientId")
+                                        ?.toString() ?: ""
+                                    propTitle = Phase3Logic.str(fresh, "title")
+                                    propSummary = Phase3Logic.str(fresh, "summary")
+                                    propQuoteId = Phase3Logic.int(fresh, "quoteId")
+                                        ?.toString() ?: ""
+                                    propContractId = Phase3Logic.int(fresh, "contractId")
+                                        ?.toString() ?: ""
+                                    out
+                                }
+                            }) { Text(stringResource(R.string.proposal_edit)) }
+                        }
                     }
                 }
                 Spacer(Modifier.height(6.dp))
             }
         }
         if (Phase3Logic.arr(data, "proposals").isEmpty()) Text("None", color = SentinelMuted)
+        Text(
+            stringResource(
+                if (propEditingId == null) R.string.proposal_new else R.string.proposal_edit,
+            ),
+            style = MaterialTheme.typography.titleSmall,
+        )
+        TextFieldRow(stringResource(R.string.proposal_client_label), propClientId, { propClientId = it })
+        TextFieldRow(stringResource(R.string.proposal_title_label), propTitle, { propTitle = it })
+        TextFieldRow(
+            stringResource(R.string.proposal_summary_label), propSummary, { propSummary = it },
+            singleLine = false, minLines = 2,
+        )
+        TextFieldRow(stringResource(R.string.proposal_quote_label), propQuoteId, { propQuoteId = it })
+        TextFieldRow(
+            stringResource(R.string.proposal_contract_label), propContractId, { propContractId = it },
+        )
+        if (propNotice != null) Text(propNotice!!, color = SentinelMuted)
+        Row {
+            Button(onClick = {
+                val cid = propClientId.trim().toIntOrNull()
+                if (cid == null) {
+                    error = clientIdRequiredP
+                    return@Button
+                }
+                act {
+                    val out = viewModel.api.pipelineProposalSave(
+                        ParityB2Logic.proposalSaveBody(
+                            propEditingId, cid, propTitle, propSummary,
+                            propQuoteId.trim().toIntOrNull(),
+                            propContractId.trim().toIntOrNull(),
+                        ),
+                    )
+                    propNotice = Phase3Logic.str(out, "message")
+                    propEditingId = null
+                    propTitle = ""
+                    propSummary = ""
+                    propQuoteId = ""
+                    propContractId = ""
+                    out
+                }
+            }) { Text(stringResource(R.string.proposal_save)) }
+            if (propEditingId != null) {
+                OutlinedButton(onClick = {
+                    propEditingId = null
+                    propTitle = ""
+                    propSummary = ""
+                    propQuoteId = ""
+                    propContractId = ""
+                }) { Text(stringResource(R.string.register_cancel_edit)) }
+            }
+        }
         ActionErrorText(error)
     }
     AsyncCard("Change requests", "changeRequests", loader = { viewModel.api.pipelineChangeRequests() }) { data, reload ->
         var error by remember { mutableStateOf<String?>(null) }
         val act = rememberAction({ error = it }, { reload() })
+        // APP-PARITY-B2 (1.7.33): staff create/edit (contract
+        // §2.8) joins list/status/verify. Lines price from the
+        // book server-side — the form sends priceItemId +
+        // quantity, never a rate; an included line sends its
+        // description. Only drafts are editable.
+        var crEditingId by remember { mutableStateOf<Int?>(null) }
+        var crClientId by remember { mutableStateOf("") }
+        var crTitle by remember { mutableStateOf("") }
+        var crDescription by remember { mutableStateOf("") }
+        var crCaseId by remember { mutableStateOf("") }
+        var crTicketId by remember { mutableStateOf("") }
+        var crLines by remember { mutableStateOf(listOf(CrLineDraft())) }
+        var crNotice by remember { mutableStateOf<String?>(null) }
+        val clientIdRequiredC = stringResource(R.string.form_client_id_required)
         Phase3Logic.arr(data, "changeRequests").forEach { cr ->
             val cid = Phase3Logic.int(cr, "id")
             Column {
@@ -1162,12 +1266,208 @@ private fun PipelinePacketsScreen(viewModel: AppViewModel) {
                                 )
                             }
                         }) { Text("Verify") }
+                        if (ParityB2Logic.changeEditable(cr)) {
+                            TextButton(onClick = {
+                                crEditingId = cid
+                                crClientId = Phase3Logic.int(cr, "clientId")
+                                    ?.toString() ?: ""
+                                crTitle = Phase3Logic.str(cr, "title")
+                                crDescription = Phase3Logic.str(cr, "description")
+                                crCaseId = Phase3Logic.int(cr, "caseId")
+                                    ?.toString() ?: ""
+                                crTicketId = Phase3Logic.int(cr, "ticketId")
+                                    ?.toString() ?: ""
+                                val existing = Phase3Logic.arr(cr, "lines")
+                                crLines = if (existing.isEmpty()) {
+                                    listOf(CrLineDraft())
+                                } else {
+                                    existing.map { line ->
+                                        CrLineDraft().apply {
+                                            priceItemId = Phase3Logic.int(line, "priceItemId")
+                                                ?.toString() ?: ""
+                                            description = Phase3Logic.str(line, "description")
+                                            quantity = Phase3Logic.dbl(line, "quantity")
+                                                ?.toString() ?: "1"
+                                            included = Phase3Logic.bool(line, "included") == true
+                                        }
+                                    }
+                                }
+                            }) { Text(stringResource(R.string.cr_edit)) }
+                        }
                     }
                 }
                 Spacer(Modifier.height(6.dp))
             }
         }
         if (Phase3Logic.arr(data, "changeRequests").isEmpty()) Text("None", color = SentinelMuted)
+        Text(
+            stringResource(if (crEditingId == null) R.string.cr_new else R.string.cr_edit),
+            style = MaterialTheme.typography.titleSmall,
+        )
+        TextFieldRow(stringResource(R.string.cr_client_label), crClientId, { crClientId = it })
+        TextFieldRow(stringResource(R.string.cr_title_label), crTitle, { crTitle = it })
+        TextFieldRow(
+            stringResource(R.string.cr_description_label), crDescription, { crDescription = it },
+            singleLine = false, minLines = 2,
+        )
+        TextFieldRow(stringResource(R.string.cr_case_label), crCaseId, { crCaseId = it })
+        TextFieldRow(stringResource(R.string.cr_ticket_label), crTicketId, { crTicketId = it })
+        Text(stringResource(R.string.cr_lines_label), style = MaterialTheme.typography.titleSmall)
+        crLines.forEachIndexed { index, line ->
+            TextFieldRow(
+                stringResource(R.string.cr_line_price_label),
+                line.priceItemId, { line.priceItemId = it },
+            )
+            TextFieldRow(
+                stringResource(R.string.cr_line_desc_label),
+                line.description, { line.description = it },
+            )
+            TextFieldRow(
+                stringResource(R.string.cr_line_qty_label),
+                line.quantity, { line.quantity = it },
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(
+                    checked = line.included,
+                    onCheckedChange = { line.included = it },
+                )
+                Text(stringResource(R.string.cr_line_included_label))
+                Spacer(Modifier.weight(1f))
+                if (crLines.size > 1) {
+                    TextButton(onClick = {
+                        crLines = crLines.filterIndexed { i, _ -> i != index }
+                    }) { Text(stringResource(R.string.cr_line_remove)) }
+                }
+            }
+        }
+        TextButton(onClick = { crLines = crLines + CrLineDraft() }) {
+            Text(stringResource(R.string.cr_line_add))
+        }
+        if (crNotice != null) Text(crNotice!!, color = SentinelMuted)
+        Row {
+            Button(onClick = {
+                val cid = crClientId.trim().toIntOrNull()
+                if (cid == null) {
+                    error = clientIdRequiredC
+                    return@Button
+                }
+                act {
+                    val out = viewModel.api.pipelineChangeSave(
+                        ParityB2Logic.changeRequestSaveBody(
+                            crEditingId, cid, crTitle, crDescription,
+                            crCaseId.trim().toIntOrNull(),
+                            crTicketId.trim().toIntOrNull(),
+                            crLines.map { line ->
+                                ParityB2Logic.changeLineBody(
+                                    line.priceItemId.trim().toIntOrNull(),
+                                    line.description, line.quantity, line.included,
+                                )
+                            },
+                        ),
+                    )
+                    crNotice = Phase3Logic.str(out, "message")
+                    crEditingId = null
+                    crTitle = ""
+                    crDescription = ""
+                    crCaseId = ""
+                    crTicketId = ""
+                    crLines = listOf(CrLineDraft())
+                    out
+                }
+            }) { Text(stringResource(R.string.cr_save)) }
+            if (crEditingId != null) {
+                OutlinedButton(onClick = {
+                    crEditingId = null
+                    crTitle = ""
+                    crDescription = ""
+                    crCaseId = ""
+                    crTicketId = ""
+                    crLines = listOf(CrLineDraft())
+                }) { Text(stringResource(R.string.register_cancel_edit)) }
+            }
+        }
+        ActionErrorText(error)
+    }
+    AuthorizationsCard(viewModel)
+}
+
+/** One editable change-request line (Batch 2 form state). */
+private class CrLineDraft {
+    var priceItemId by mutableStateOf("")
+    var description by mutableStateOf("")
+    var quantity by mutableStateOf("1")
+    var included by mutableStateOf(false)
+}
+
+/**
+ * APP-PARITY-B2 (1.7.33): staff authorizations (contract
+ * §2.10) — the staff side of the signature flow whose portal
+ * side already exists: the list, snapshot/signature verify for
+ * signed documents, and mark-awaiting for contracts and
+ * proposals. Verify renders only where the payload carries a
+ * signature.
+ */
+@Composable
+private fun AuthorizationsCard(viewModel: AppViewModel) {
+    AsyncCard(
+        stringResource(R.string.authz_title), "authorizations",
+        loader = { viewModel.api.staffAuthorizations() },
+    ) { data, reload ->
+        var error by remember { mutableStateOf<String?>(null) }
+        val act = rememberAction({ error = it }, { reload() })
+        var notice by remember { mutableStateOf<String?>(null) }
+        var verifyResult by remember { mutableStateOf<JsonObject?>(null) }
+        var markKind by remember { mutableStateOf("contract") }
+        var markId by remember { mutableStateOf("") }
+        val documentIdRequired = stringResource(R.string.form_document_id_required)
+        val rows = ParityB2Logic.authorizationRows(data)
+        if (rows.isEmpty()) {
+            Text(stringResource(R.string.authz_empty), color = SentinelMuted)
+        }
+        rows.forEach { a ->
+            val aid = Phase3Logic.int(a, "id")
+            Text(
+                ParityB2Logic.authorizationLine(a),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            if (aid != null && ParityB2Logic.authorizationVerifiable(a)) {
+                TextButton(onClick = {
+                    act {
+                        val out = viewModel.api.authorizationVerify(aid)
+                        verifyResult = out
+                        out
+                    }
+                }) { Text(stringResource(R.string.authz_verify)) }
+            }
+            Spacer(Modifier.height(4.dp))
+        }
+        verifyResult?.let { v ->
+            ParityB2Logic.verifyLines(v).forEach { (label, value) ->
+                DetailLine(label, value)
+            }
+        }
+        Text(
+            stringResource(R.string.authz_mark_title),
+            style = MaterialTheme.typography.titleSmall,
+        )
+        ChoiceMenu(
+            stringResource(R.string.authz_kind_label),
+            markKind, listOf("contract", "proposal"),
+        ) { markKind = it }
+        TextFieldRow(stringResource(R.string.authz_id_label), markId, { markId = it })
+        if (notice != null) Text(notice!!, color = SentinelMuted)
+        Button(onClick = {
+            val sid = markId.trim().toIntOrNull()
+            if (sid == null) {
+                error = documentIdRequired
+                return@Button
+            }
+            act {
+                val out = viewModel.api.authorizationMarkAwaiting(markKind, sid)
+                notice = Phase3Logic.str(out, "message")
+                out
+            }
+        }) { Text(stringResource(R.string.authz_mark)) }
         ActionErrorText(error)
     }
 }
@@ -1587,6 +1887,74 @@ private fun ClientImportScreen(viewModel: AppViewModel) {
         }
         if (notice != null) Text(notice!!)
         ActionErrorText(error)
+    }
+    // APP-PARITY-B2 (1.7.33): the direct import + its rollback
+    // (contract §2.11) join the staged surface. Direct import
+    // creates live clients in one batch — the batch id is kept
+    // on screen and rollback sits behind a plain confirm that
+    // names the batch.
+    var directText by remember { mutableStateOf("") }
+    var directBatchId by remember { mutableStateOf("") }
+    var confirmRollback by remember { mutableStateOf(false) }
+    val directBad = stringResource(R.string.import_direct_bad)
+    MirrorCard(stringResource(R.string.import_direct_title)) {
+        Text(
+            stringResource(R.string.import_direct_explainer),
+            color = SentinelMuted,
+        )
+        TextFieldRow(
+            stringResource(R.string.import_direct_label),
+            directText, { directText = it },
+            singleLine = false, minLines = 4,
+        )
+        Button(onClick = {
+            val clients = ParityB2Logic.parseClientArray(directText)
+            if (clients == null) {
+                error = directBad
+                return@Button
+            }
+            scope.launch {
+                try {
+                    val r = viewModel.api.clientImportDirect(clients)
+                    notice = Phase3Logic.str(r, "message")
+                    directBatchId = Phase3Logic.str(r, "batchId")
+                    error = null
+                } catch (e: Exception) {
+                    error = plainError(e, "The import could not be run. Try again.")
+                }
+            }
+        }) { Text(stringResource(R.string.import_direct_run)) }
+        Spacer(Modifier.height(8.dp))
+        TextFieldRow(
+            stringResource(R.string.import_batch_label),
+            directBatchId, { directBatchId = it },
+        )
+        OutlinedButton(
+            enabled = directBatchId.isNotBlank(),
+            onClick = { confirmRollback = true },
+        ) { Text(stringResource(R.string.import_rollback)) }
+        if (notice != null) Text(notice!!)
+        ActionErrorText(error)
+    }
+    if (confirmRollback) {
+        ConfirmGate(
+            stringResource(R.string.import_rollback_title),
+            stringResource(R.string.import_rollback_body, directBatchId),
+            stringResource(R.string.import_rollback),
+            onDismiss = { confirmRollback = false },
+            onConfirm = {
+                confirmRollback = false
+                scope.launch {
+                    try {
+                        val r = viewModel.api.clientImportRollback(directBatchId.trim())
+                        notice = Phase3Logic.str(r, "message")
+                        error = null
+                    } catch (e: Exception) {
+                        error = plainError(e, "The rollback could not be run. Try again.")
+                    }
+                }
+            },
+        )
     }
     if (confirmStage) {
         val bid = batch?.let { Phase3Logic.int(it, "id") }

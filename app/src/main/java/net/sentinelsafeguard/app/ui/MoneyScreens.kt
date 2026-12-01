@@ -23,6 +23,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import kotlinx.coroutines.launch
@@ -31,12 +32,14 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import net.sentinelsafeguard.app.R
 import net.sentinelsafeguard.app.data.api.createInvoice
 import net.sentinelsafeguard.app.data.api.createInvoicePaymentLink
 import net.sentinelsafeguard.app.data.api.createInvoicePaymentPlan
 import net.sentinelsafeguard.app.data.api.createQuote
 import net.sentinelsafeguard.app.data.api.deleteInvoice
 import net.sentinelsafeguard.app.data.api.deletePriceItem
+import net.sentinelsafeguard.app.data.api.completeInvoicePayment
 import net.sentinelsafeguard.app.data.api.editInvoice
 import net.sentinelsafeguard.app.data.api.editQuote
 import net.sentinelsafeguard.app.data.api.generateReminderDraft
@@ -289,6 +292,10 @@ fun InvoiceProfileScreen(viewModel: AppViewModel, nav: NavController, invoiceId:
     var error by remember { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
+    // APP-PARITY-B2 (1.7.33): the §2.12 complete-payment confirm.
+    var confirmComplete by remember { mutableStateOf(false) }
+    var completeSessionId by remember { mutableStateOf("") }
+    var completeInvoiceNumber by remember { mutableStateOf("") }
     val state = rememberJsonScreen { viewModel.api.invoiceDetail(invoiceId) }
     val act = rememberAction({ error = it }, { state.reloadKey++ })
     Column(Modifier.padding(bottom = 24.dp)) {
@@ -382,6 +389,22 @@ fun InvoiceProfileScreen(viewModel: AppViewModel, nav: NavController, invoiceId:
                                     notice = Phase3Logic.str(out, "paymentLinkUrl").ifBlank { Phase3Logic.str(out, "message") }
                                 }
                             }) { Text("Create payment link") }
+                            // APP-PARITY-B2 (1.7.33): §2.12 — the
+                            // complete-payment leg rides the
+                            // detail payload's stripeSessionId,
+                            // which the server attaches ONLY for
+                            // actors who may complete (never the
+                            // list). The server verifies the
+                            // session with Stripe and settles.
+                            if (ParityB2Logic.invoiceCompletable(inv)) {
+                                OutlinedButton(onClick = {
+                                    completeSessionId = Phase3Logic.str(inv, "stripeSessionId")
+                                    completeInvoiceNumber = Phase3Logic.str(inv, "invoiceNumber")
+                                    confirmComplete = true
+                                }) {
+                                    Text(stringResource(R.string.invoice_complete_payment))
+                                }
+                            }
                             OutlinedButton(onClick = { confirmDelete = true }) { Text("Delete permanently") }
                         }
                     }
@@ -399,6 +422,22 @@ fun InvoiceProfileScreen(viewModel: AppViewModel, nav: NavController, invoiceId:
                 }
             }
         }
+    }
+    if (confirmComplete) {
+        ConfirmGate(
+            stringResource(R.string.invoice_complete_title),
+            stringResource(R.string.invoice_complete_body, completeInvoiceNumber),
+            stringResource(R.string.invoice_complete_payment),
+            onDismiss = { confirmComplete = false },
+            onConfirm = {
+                confirmComplete = false
+                act {
+                    val out = viewModel.api.completeInvoicePayment(completeSessionId)
+                    notice = Phase3Logic.str(out, "message")
+                    out
+                }
+            },
+        )
     }
     if (confirmDelete) {
         ConfirmGate(

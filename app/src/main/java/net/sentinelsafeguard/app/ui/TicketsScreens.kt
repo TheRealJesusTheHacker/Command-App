@@ -37,12 +37,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import net.sentinelsafeguard.app.R
 import net.sentinelsafeguard.app.data.OfflineLogic
 import net.sentinelsafeguard.app.data.OfflineQueue
 import net.sentinelsafeguard.app.data.api.CaseItem
@@ -58,6 +60,12 @@ import net.sentinelsafeguard.app.data.api.applySavedView
 import net.sentinelsafeguard.app.data.api.deleteSavedView
 import net.sentinelsafeguard.app.data.api.saveSavedView
 import net.sentinelsafeguard.app.data.api.savedViews
+import net.sentinelsafeguard.app.data.api.ticketRollup
+import net.sentinelsafeguard.app.data.api.ticketTemplateApply
+import net.sentinelsafeguard.app.data.api.ticketTemplateDelete
+import net.sentinelsafeguard.app.data.api.ticketTemplateSave
+import net.sentinelsafeguard.app.data.api.ticketTemplates
+import net.sentinelsafeguard.app.data.api.ticketsBulk
 import net.sentinelsafeguard.app.ui.theme.SentinelAmber
 import net.sentinelsafeguard.app.ui.theme.SentinelDanger
 import net.sentinelsafeguard.app.ui.theme.SentinelGreen
@@ -106,6 +114,29 @@ fun TicketsScreen(viewModel: AppViewModel, nav: NavController) {
     var reloadKey by remember { mutableStateOf(0) }
     var directoryMode by remember { mutableStateOf(false) }
     val todayStr = remember { java.time.LocalDate.now().toString() }
+    // APP-PARITY-B2 (1.7.33): bulk selection on the board
+    // (contract §2.2). Outcomes render per record from the
+    // bulk answer's results — never a blanket "done".
+    var selecting by remember { mutableStateOf(false) }
+    var selectedIds by remember { mutableStateOf<List<Int>>(emptyList()) }
+    var bulkStatus by remember { mutableStateOf("Open") }
+    var bulkAssignee by remember { mutableStateOf<String?>(null) }
+    var bulkTag by remember { mutableStateOf("") }
+    var bulkResult by remember { mutableStateOf<kotlinx.serialization.json.JsonObject?>(null) }
+    var bulkError by remember { mutableStateOf<String?>(null) }
+
+    fun runBulk(operation: kotlinx.serialization.json.JsonObject) {
+        scope.launch {
+            try {
+                bulkResult = viewModel.api.ticketsBulk(selectedIds, operation)
+                bulkError = null
+                selectedIds = emptyList()
+                reloadKey++
+            } catch (e: Exception) {
+                bulkError = plainError(e, "The bulk action could not be run. Try again.")
+            }
+        }
+    }
 
     LaunchedEffect(reloadKey) {
         // hunt16: a failed RELOAD keeps the loaded list on screen
@@ -232,6 +263,107 @@ fun TicketsScreen(viewModel: AppViewModel, nav: NavController) {
                     color = SentinelMuted,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )
+                // APP-PARITY-B2 (1.7.33): bulk selection lives on
+                // the board (contract §2.2) — the toggle, the
+                // operation bar, and the per-record outcomes.
+                if (!directoryMode) {
+                    Row(
+                        Modifier.padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        OutlinedButton(onClick = {
+                            selecting = !selecting
+                            if (!selecting) selectedIds = emptyList()
+                        }) {
+                            Text(
+                                stringResource(
+                                    if (selecting) R.string.bulk_done_selecting
+                                    else R.string.bulk_select,
+                                ),
+                            )
+                        }
+                        if (selecting) {
+                            Text(
+                                stringResource(R.string.bulk_selected, selectedIds.size),
+                                color = SentinelMuted,
+                                modifier = Modifier.padding(top = 10.dp),
+                            )
+                        }
+                    }
+                    if (selecting) {
+                        MirrorCard("Bulk actions") {
+                            val assigneeOptions = listOf(
+                                stringResource(R.string.bulk_unassign),
+                            ) + roster.map { u ->
+                                if (roster.count { it.displayName == u.displayName } > 1) {
+                                    "${u.displayName} (#${u.id})"
+                                } else {
+                                    u.displayName
+                                }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                ChoiceMenu(
+                                    stringResource(R.string.bulk_status),
+                                    bulkStatus, MirrorVocab.TICKET_STAGES,
+                                ) { bulkStatus = it }
+                                Button(
+                                    enabled = selectedIds.isNotEmpty(),
+                                    onClick = {
+                                        runBulk(ParityB2Logic.bulkStatusOperation(bulkStatus))
+                                    },
+                                ) { Text(stringResource(R.string.bulk_apply)) }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                ChoiceMenu(
+                                    stringResource(R.string.bulk_assign),
+                                    bulkAssignee ?: assigneeOptions.first(),
+                                    assigneeOptions,
+                                ) { bulkAssignee = it }
+                                Button(
+                                    enabled = selectedIds.isNotEmpty(),
+                                    onClick = {
+                                        val picked = bulkAssignee ?: assigneeOptions.first()
+                                        val idx = assigneeOptions.indexOf(picked)
+                                        val uid = if (idx <= 0) null else roster[idx - 1].id
+                                        runBulk(ParityB2Logic.bulkAssignOperation(uid))
+                                    },
+                                ) { Text(stringResource(R.string.bulk_apply)) }
+                            }
+                            TextFieldRow(
+                                stringResource(R.string.bulk_tag_label),
+                                bulkTag, { bulkTag = it },
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(
+                                    enabled = selectedIds.isNotEmpty(),
+                                    onClick = {
+                                        runBulk(ParityB2Logic.bulkTagOperation(bulkTag, "add"))
+                                    },
+                                ) { Text(stringResource(R.string.bulk_tag_add)) }
+                                OutlinedButton(
+                                    enabled = selectedIds.isNotEmpty(),
+                                    onClick = {
+                                        runBulk(
+                                            ParityB2Logic.bulkTagOperation(bulkTag, "remove"),
+                                        )
+                                    },
+                                ) { Text(stringResource(R.string.bulk_tag_remove)) }
+                            }
+                            ActionErrorText(bulkError)
+                            bulkResult?.let { res ->
+                                Spacer(Modifier.height(8.dp))
+                                Text(
+                                    stringResource(R.string.bulk_results_title),
+                                    style = MaterialTheme.typography.titleSmall,
+                                )
+                                Text(Phase3Logic.str(res, "message"))
+                                ParityB2Logic.bulkOutcomeLines(res).forEach { line ->
+                                    Text(line, style = MaterialTheme.typography.bodyMedium)
+                                }
+                            }
+                        }
+                    }
+                }
                 if (directoryMode) {
                     TicketDirectory(
                         viewModel = viewModel,
@@ -273,23 +405,61 @@ fun TicketsScreen(viewModel: AppViewModel, nav: NavController) {
                                         )
                                     }
                                     cards.forEach { ticket ->
-                                        SwipeTicketActions(
-                                            ticket = ticket,
-                                            onAssign = { assignToMe(ticket) },
-                                            onAdvance = MirrorVocab.stepStage(ticket.status, +1)?.let { next ->
-                                                { moveStage(ticket, next) }
-                                            },
-                                        ) {
-                                            TicketCard(
+                                        if (selecting) {
+                                            Row(
+                                                Modifier.fillMaxWidth(),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                Checkbox(
+                                                    checked = ticket.id in selectedIds,
+                                                    onCheckedChange = { on ->
+                                                        selectedIds = if (on) {
+                                                            selectedIds + ticket.id
+                                                        } else {
+                                                            selectedIds - ticket.id
+                                                        }
+                                                    },
+                                                    modifier = Modifier.padding(start = 8.dp),
+                                                )
+                                                Box(Modifier.weight(1f)) {
+                                                    TicketCard(
+                                                        ticket = ticket,
+                                                        roster = roster,
+                                                        todayStr = todayStr,
+                                                        onOpen = {
+                                                            selectedIds =
+                                                                if (ticket.id in selectedIds) {
+                                                                    selectedIds - ticket.id
+                                                                } else {
+                                                                    selectedIds + ticket.id
+                                                                }
+                                                        },
+                                                        onStage = { moveStage(ticket, it) },
+                                                        onCase = ticket.caseId?.let { cid ->
+                                                            { nav.navigate("case/$cid") }
+                                                        },
+                                                    )
+                                                }
+                                            }
+                                        } else {
+                                            SwipeTicketActions(
                                                 ticket = ticket,
-                                                roster = roster,
-                                                todayStr = todayStr,
-                                                onOpen = { nav.navigate("ticket/${ticket.id}") },
-                                                onStage = { moveStage(ticket, it) },
-                                                onCase = ticket.caseId?.let { cid ->
-                                                    { nav.navigate("case/$cid") }
+                                                onAssign = { assignToMe(ticket) },
+                                                onAdvance = MirrorVocab.stepStage(ticket.status, +1)?.let { next ->
+                                                    { moveStage(ticket, next) }
                                                 },
-                                            )
+                                            ) {
+                                                TicketCard(
+                                                    ticket = ticket,
+                                                    roster = roster,
+                                                    todayStr = todayStr,
+                                                    onOpen = { nav.navigate("ticket/${ticket.id}") },
+                                                    onStage = { moveStage(ticket, it) },
+                                                    onCase = ticket.caseId?.let { cid ->
+                                                        { nav.navigate("case/$cid") }
+                                                    },
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -878,6 +1048,12 @@ fun TicketProfileScreen(viewModel: AppViewModel, nav: NavController, ticketId: I
                     }
                 }
 
+                // APP-PARITY-B2 (1.7.33): apply a ticket template
+                // to this ticket (renders a draft, saves nothing)
+                // and the time & billing rollup (contract §2.1/§2.3).
+                TicketTemplatesCard(viewModel = viewModel, applyTicketId = ticketId)
+                TicketRollupCard(viewModel = viewModel, ticketId = ticketId)
+
                 if (t.status == "Closed" && myRole == "OWNER") {
                     MirrorCard("Client review") {
                         if (reviewSent) {
@@ -1408,6 +1584,16 @@ fun TicketFormScreen(viewModel: AppViewModel, nav: NavController, ticketId: Int?
                 Spacer(Modifier.height(24.dp))
             }
         }
+        // APP-PARITY-B2 (1.7.33): ticket templates (contract
+        // §2.1) seat with the ticket form — apply creates a
+        // ticket for the client picked above.
+        if (ticketId == null) {
+            TicketTemplatesCard(
+                viewModel = viewModel,
+                applyClientId = clientId,
+                onTicketCreated = { nav.navigate("ticket/$it") },
+            )
+        }
     }
 }
 
@@ -1485,4 +1671,197 @@ private fun SwipeTicketActions(
             }
         },
     ) { content() }
+}
+
+/**
+ * APP-PARITY-B2 (1.7.33): Ticket templates (contract §2.1),
+ * seated with the app's other template kinds. Two apply seats:
+ * the ticket form (applyClientId — creates the ticket for the
+ * client picked in the form) and the ticket profile
+ * (applyTicketId — renders the draft against this ticket and
+ * saves NOTHING, exactly the server's semantics; the draft is
+ * shown, never posted onward).
+ */
+@Composable
+fun TicketTemplatesCard(
+    viewModel: AppViewModel,
+    applyTicketId: Int? = null,
+    applyClientId: Int? = null,
+    onTicketCreated: (Int) -> Unit = {},
+) {
+    AsyncCard(
+        title = stringResource(R.string.ttpl_title),
+        countKey = "templates",
+        loader = { viewModel.api.ticketTemplates() },
+    ) { payload, reload ->
+        var error by remember { mutableStateOf<String?>(null) }
+        var notice by remember { mutableStateOf<String?>(null) }
+        val act = rememberAction({ error = it }, { reload() })
+        var editingId by remember { mutableStateOf<Int?>(null) }
+        var name by remember { mutableStateOf("") }
+        var tplTitle by remember { mutableStateOf("") }
+        var tplBody by remember { mutableStateOf("") }
+        var tplPriority by remember { mutableStateOf("Normal") }
+        var tplCategory by remember { mutableStateOf("") }
+        var tplTags by remember { mutableStateOf("") }
+        var confirmDelete by remember { mutableStateOf<JsonObject?>(null) }
+        var draft by remember { mutableStateOf<JsonObject?>(null) }
+
+        fun resetForm() {
+            editingId = null
+            name = ""
+            tplTitle = ""
+            tplBody = ""
+            tplPriority = "Normal"
+            tplCategory = ""
+            tplTags = ""
+        }
+
+        val rows = ParityB2Logic.templateRows(payload)
+        val variables = ParityB2Logic.templateVariables(payload)
+        if (variables.isNotEmpty()) {
+            Text(
+                stringResource(
+                    R.string.ttpl_variables,
+                    variables.joinToString(", ") { "{$it}" },
+                ),
+                color = SentinelMuted,
+            )
+        }
+        if (rows.isEmpty()) {
+            Text(stringResource(R.string.ttpl_empty), color = SentinelMuted)
+        }
+        rows.forEach { t ->
+            val tid = Phase3Logic.int(t, "id") ?: 0
+            Text(
+                ParityB2Logic.templateLine(t),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = {
+                    editingId = tid
+                    name = Phase3Logic.str(t, "name")
+                    tplTitle = Phase3Logic.str(t, "title")
+                    tplBody = Phase3Logic.str(t, "body")
+                    tplPriority = Phase3Logic.str(t, "priority").ifBlank { "Normal" }
+                    tplCategory = Phase3Logic.str(t, "category")
+                    tplTags = Phase3Logic.str(t, "tags")
+                }) { Text(stringResource(R.string.ttpl_edit)) }
+                OutlinedButton(onClick = { confirmDelete = t }) {
+                    Text(stringResource(R.string.ttpl_delete))
+                }
+                if (applyTicketId != null) {
+                    Button(onClick = {
+                        act {
+                            val out = viewModel.api.ticketTemplateApply(
+                                tid, ticketId = applyTicketId,
+                            )
+                            draft = ParityB2Logic.applyDraft(out)
+                            notice = Phase3Logic.str(out, "message")
+                        }
+                    }) { Text(stringResource(R.string.ttpl_apply_ticket)) }
+                }
+                if (applyClientId != null) {
+                    Button(onClick = {
+                        act {
+                            val out = viewModel.api.ticketTemplateApply(
+                                tid, clientId = applyClientId,
+                            )
+                            notice = Phase3Logic.str(out, "message")
+                            Phase3Logic.int(out, "ticketId")?.let(onTicketCreated)
+                        }
+                    }) { Text(stringResource(R.string.ttpl_apply_client)) }
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+        }
+        draft?.let { d ->
+            Text(
+                stringResource(R.string.ttpl_draft_title),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            ParityB2Logic.draftLines(d).forEach { (label, value) ->
+                DetailLine(label, value)
+            }
+            Spacer(Modifier.height(6.dp))
+        }
+        TextFieldRow(stringResource(R.string.ttpl_name_label), name, { name = it })
+        TextFieldRow(stringResource(R.string.ttpl_title_label), tplTitle, { tplTitle = it })
+        TextFieldRow(
+            stringResource(R.string.ttpl_body_label), tplBody, { tplBody = it },
+            singleLine = false, minLines = 3,
+        )
+        ChoiceMenu(
+            stringResource(R.string.ttpl_priority_label),
+            tplPriority, MirrorVocab.PRIORITIES,
+        ) { tplPriority = it }
+        TextFieldRow(
+            stringResource(R.string.ttpl_category_label), tplCategory, { tplCategory = it },
+        )
+        TextFieldRow(stringResource(R.string.ttpl_tags_label), tplTags, { tplTags = it })
+        ActionErrorText(error)
+        if (notice != null) Text(notice!!, color = SentinelMuted)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = {
+                act {
+                    val out = viewModel.api.ticketTemplateSave(
+                        ParityB2Logic.templateSaveBody(
+                            editingId, name, tplTitle, tplBody,
+                            tplPriority, tplCategory, tplTags,
+                        ),
+                    )
+                    notice = Phase3Logic.str(out, "message")
+                    resetForm()
+                }
+            }) { Text(stringResource(R.string.ttpl_save)) }
+            if (editingId != null) {
+                OutlinedButton(onClick = { resetForm() }) {
+                    Text(stringResource(R.string.register_cancel_edit))
+                }
+            }
+        }
+        confirmDelete?.let { t ->
+            ConfirmGate(
+                stringResource(R.string.ttpl_delete_title),
+                stringResource(
+                    R.string.ttpl_delete_body, Phase3Logic.str(t, "name"),
+                ),
+                stringResource(R.string.ttpl_delete),
+                onDismiss = { confirmDelete = null },
+                onConfirm = {
+                    confirmDelete = null
+                    val tid = Phase3Logic.int(t, "id") ?: 0
+                    act {
+                        val out = viewModel.api.ticketTemplateDelete(tid)
+                        notice = Phase3Logic.str(out, "message")
+                    }
+                },
+            )
+        }
+    }
+}
+
+/**
+ * APP-PARITY-B2 (1.7.33): the ticket's time & billing rollup
+ * (contract §2.3). Family-linked tickets answer the money
+ * fields as null with the rollupRefused sentence — the
+ * sentence renders and no money line is invented.
+ */
+@Composable
+fun TicketRollupCard(viewModel: AppViewModel, ticketId: Int) {
+    AsyncCard(
+        title = stringResource(R.string.rollup_title),
+        loader = { viewModel.api.ticketRollup(ticketId) },
+    ) { payload, _ ->
+        ParityB2Logic.rollupLines(payload).forEach { (label, value) ->
+            DetailLine(label, value)
+        }
+        val entries = ParityB2Logic.rollupEntryLines(payload)
+        if (entries.isEmpty()) {
+            Text(stringResource(R.string.rollup_empty), color = SentinelMuted)
+        }
+        entries.forEach { line ->
+            Text(line, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
 }

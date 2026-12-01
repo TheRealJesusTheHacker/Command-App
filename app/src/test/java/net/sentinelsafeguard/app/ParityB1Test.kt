@@ -567,7 +567,10 @@ class ParityB1Test {
     fun partnersAndQueueSitInTheClientsGroupOnly() {
         val clientsGroup = MirrorNav.GROUPS.first { it.label == "Clients" }
         assertEquals(
-            listOf("clients", "partners", "onboarding", "cf2assurance"),
+            // APP-PARITY-B2 (1.7.33): "svcplans" joined the
+            // group between onboarding and cf2assurance — the
+            // Batch 2 seat, recorded in ParityB2Test.
+            listOf("clients", "partners", "onboarding", "svcplans", "cf2assurance"),
             clientsGroup.views.map { it.key },
         )
         // The STAFF drawer subset is exact by standing rule:

@@ -603,6 +603,9 @@ private fun AppShell(
                         )
                     }
                     composable("onboarding") { OnboardingQueueScreen(viewModel, nav) }
+                    // APP-PARITY-B2 (1.7.33): Service Plans
+                    // (contract §2.3), seated in the Clients area.
+                    composable("svcplans") { ServicePlansScreen(viewModel, nav) }
                     composable("cases") { CasesScreen(viewModel, nav) }
                     composable(
                         "case/{id}",

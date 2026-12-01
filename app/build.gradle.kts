@@ -754,8 +754,36 @@ android {
         // (6) PRE-AUTH LEGS — the sign-in screen gains
         // Redeem invite / Activate account / Recovery-code
         // reset, unauthenticated, unified refusals verbatim.
-        versionCode = 150
-        versionName = "1.7.32"
+        // 1.7.33: APP-PARITY-B2-2026-11-30 — parity Batch 2
+        // (work & money depth), the app mirrors of the frozen
+        // contract (APP-PARITY-CONTRACT-2026-11-30 §2):
+        // (1) TICKET TEMPLATES — CRUD + apply (to-ticket
+        // renders a draft and saves nothing; to-client creates
+        // the ticket), seated with the ticket form + profile.
+        // (2) BULK TICKETS — board multi-select with status /
+        // assign / tag operations and per-record outcomes.
+        // (3) SERVICE PLANS — list/edit/delete, evaluate,
+        // draft create-ticket, the owner-only set-live switch,
+        // and the per-ticket time & billing rollup (Family
+        // rollups render the server's refusal, never a zero).
+        // (4) UNIFIED TIMELINE — the client's merged cross-kind
+        // stream with kind filter + paging. (5) REGISTERS —
+        // Networks CRUD (no credential fields by design) +
+        // Licenses / Warranties save/delete on the client
+        // profile. (6) LOCATIONS — delete + the location-
+        // grouped records view with assign-location. (7)
+        // PROPOSALS — create/edit drafts + the single read in
+        // Pipeline & Packets. (8) CHANGE REQUESTS — staff
+        // create/edit with book-priced lines. (9) ENGAGEMENTS
+        // — report generate + publish toggle. (10) STAFF
+        // AUTHORIZATIONS — list / verify / mark-awaiting.
+        // (11) CLIENT IMPORT — direct import + batch rollback
+        // behind a confirm naming the batch. (12) §2.12 — the
+        // invoice complete-payment action, gated on the detail
+        // payload's stripeSessionId. versionCode 151 steps
+        // over 150 so it upgrades in place.
+        versionCode = 151
+        versionName = "1.7.33"
 
         buildConfigField("String", "API_BASE_URL", "\"https://command.sentinelsafeguard.net\"")
         // The CF Access values are deliberately NOT build config

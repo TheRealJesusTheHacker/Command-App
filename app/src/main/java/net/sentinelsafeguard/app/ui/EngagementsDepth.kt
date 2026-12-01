@@ -24,11 +24,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import net.sentinelsafeguard.app.R
 import net.sentinelsafeguard.app.data.api.Engagement
 import net.sentinelsafeguard.app.data.api.addFindingEvidence
 import net.sentinelsafeguard.app.data.api.contractDocument
@@ -40,6 +42,8 @@ import net.sentinelsafeguard.app.data.api.createFindingFromTemplate
 import net.sentinelsafeguard.app.data.api.deleteFindingTemplate
 import net.sentinelsafeguard.app.data.api.editFinding
 import net.sentinelsafeguard.app.data.api.engagementReportDocument
+import net.sentinelsafeguard.app.data.api.engagementReportGenerate
+import net.sentinelsafeguard.app.data.api.engagementReportPublish
 import net.sentinelsafeguard.app.data.api.findingTemplates
 import net.sentinelsafeguard.app.data.api.saveContractTemplate
 import net.sentinelsafeguard.app.data.api.saveFindingTemplate
@@ -428,6 +432,41 @@ fun FindingsDepth(
                     }
                 }
             }) { Text("Share report") }
+            // APP-PARITY-B2 (1.7.33): report generate + the
+            // publish toggle (contract §2.9) join the share.
+            // Publishing before generating refuses in the
+            // server's own words, rendered verbatim.
+            OutlinedButton(onClick = {
+                scope.launch {
+                    try {
+                        val out = viewModel.api.engagementReportGenerate(engagement.id)
+                        notice = Phase3Logic.str(out, "message")
+                        onChanged()
+                    } catch (e: Exception) {
+                        error = plainError(e, "The report could not be generated. Try again.")
+                    }
+                }
+            }) { Text(stringResource(R.string.report_generate)) }
+            OutlinedButton(onClick = {
+                scope.launch {
+                    try {
+                        val out = viewModel.api.engagementReportPublish(
+                            engagement.id, !engagement.reportPublished,
+                        )
+                        notice = Phase3Logic.str(out, "message")
+                        onChanged()
+                    } catch (e: Exception) {
+                        error = plainError(e, "The publish state could not be changed. Try again.")
+                    }
+                }
+            }) {
+                Text(
+                    stringResource(
+                        if (engagement.reportPublished) R.string.report_unpublish
+                        else R.string.report_publish,
+                    ),
+                )
+            }
         }
         if (notice != null) Text(notice!!, color = SentinelMuted)
         ActionErrorText(error)

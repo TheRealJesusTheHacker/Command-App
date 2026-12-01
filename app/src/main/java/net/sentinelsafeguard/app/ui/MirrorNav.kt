@@ -62,6 +62,10 @@ object MirrorNav {
                 // own surface, never inside the Clients list.
                 MirrorView("partners", "Partners"),
                 MirrorView("onboarding", "Onboarding Queue"),
+                // APP-PARITY-B2 (1.7.33): recurring service plans
+                // (contract §2.3) seat with the client-work
+                // surfaces they raise tickets for.
+                MirrorView("svcplans", "Service Plans"),
                 MirrorView("cf2assurance", "Documents & Assurance"),
             )
         ),
@@ -431,6 +435,8 @@ fun mirrorViewIcon(key: String): Int = when (key) {
     // Clients-area additions.
     "partners" -> R.drawable.ic_nav_partners
     "onboarding" -> R.drawable.ic_nav_onboarding
+    // APP-PARITY-B2 (1.7.33): the service-plans calendar mark.
+    "svcplans" -> R.drawable.ic_nav_svcplans
     "cf2assurance" -> R.drawable.ic_nav_cf2assurance
     "invoices" -> R.drawable.ic_nav_invoices
     "stripefin" -> R.drawable.ic_nav_stripefin
@@ -532,6 +538,7 @@ object MirrorCopy {
         // the queue panel's behavior stated plainly.
         "partners" to "Sentinel's partners — businesses we work with mutually: we do services for them and they do services for us. Partners live here, not in Clients, and a partner contact with a Command account gets the partner portal. Partners carry no Family/Friends tier.",
         "onboarding" to "Portal onboarding submissions and CSV-import staging awaiting staff review. Approving applies the submission — the client record is created or updated from it. Rejecting needs a note the client will see.",
+        "svcplans" to "Recurring service plans per client: cadences that raise their own tickets, drafts to review before they go out, and the owner's live switch — plans are live by default, exactly as the server's own note on the surface says.",
         "cases" to "Every engagement as a working case — board, directory, and full case files.",
         "assets" to "Two registers, kept separate: Sentinel's own equipment first, then the gear tracked for clients.",
         "invoices" to "Real billing documents — line items, tax, a true lifecycle, and a printable invoice for every client.",

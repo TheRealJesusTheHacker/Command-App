@@ -1022,6 +1022,13 @@ fun ClientProfileScreen(viewModel: AppViewModel, nav: NavController, clientId: I
                 // twins (see RoutePlanningScreens).
                 ClientLocationsSection(viewModel, c.id)
 
+                // APP-PARITY-B2 (1.7.33): the registers (networks /
+                // licenses / warranties), the location-grouped
+                // records with their assign control, and the
+                // unified timeline (contract §2.4–§2.6).
+                ClientRegistersSection(viewModel, c.id)
+                UnifiedTimelineCard(viewModel, c.id)
+
                 MirrorCard("Client details") {
                     DetailLine("Legal name", c.legalName)
                     DetailLine("DBA / company", c.dba)
