@@ -91,12 +91,24 @@
 
 # ---------------------------------------------------------------------
 # Log stripping — debug/verbose log calls never survive into a
-# release or hunt build. There are no Log calls in the app today
-# (verified by source search when this rule was added, and the mail
-# and API layers are written to never log credentials); this rule
-# pins that mechanically so a future Log.d/Log.v cannot ship.
-# Info/warn/error are left alone deliberately — they are the levels
-# a crash-adjacent diagnostic would use, and none exist today either.
+# release or hunt build; this rule pins that mechanically so a
+# future Log.d/Log.v cannot ship.
+#
+# E2 L-5 (1.7.37) — the deliberate decision, recorded: the app
+# DOES carry Log calls in release, exactly one wrapper —
+# util/Diagnostics.kt ("SentinelDiag": Log.e with a throwable,
+# Log.i for notes) — called from ui/Common.kt plainError() and
+# a few shell sites. They are KEPT in release on purpose:
+# field crashes leave no other trace (there is no crash-upload
+# or telemetry anywhere in the app), and the diagnostics are
+# the owner's only window into them. No log statement anywhere
+# carries a token, passphrase, message body, or PII —
+# HttpRequest.toString() is redacted to method/path/header
+# names/sizes (AUDIT-171 L-08, pinned by test) and SecureStore
+# is never logged. The mail and API layers are written to
+# never log credentials. If Diagnostics ever grows a call
+# site that could carry a secret value, this decision is
+# void — strip e/i here in the same change.
 # ---------------------------------------------------------------------
 -assumenosideeffects class android.util.Log {
     public static int d(...);

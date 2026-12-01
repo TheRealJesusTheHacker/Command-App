@@ -19,9 +19,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -51,7 +50,7 @@ fun RecoveryCodesContent(viewModel: AppViewModel) {
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
     val failedText = stringResource(R.string.recovery_codes_failed)
     val copyLabel = stringResource(R.string.recovery_codes_copy)
     Text(
@@ -102,13 +101,23 @@ fun RecoveryCodesContent(viewModel: AppViewModel) {
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = { clipboard.setText(AnnotatedString(code)) }) {
+            // E2 M-5 (1.7.37): a recovery code is a standalone
+            // account-recovery credential — it copies through
+            // the SENSITIVE clipboard path (EXTRA_IS_SENSITIVE),
+            // never the plain one.
+            TextButton(onClick = { copySensitive(context, code) }) {
                 Text(copyLabel)
             }
         }
     }
     if (codes.isNotEmpty()) {
-        OutlinedButton(onClick = { codes = emptyList() }) {
+        // E2 M-5 (1.7.37): Done clears the on-screen codes AND
+        // the clipboard — the last copied code does not linger
+        // in clipboard history after the codes are dismissed.
+        OutlinedButton(onClick = {
+            codes = emptyList()
+            clearClipboard(context)
+        }) {
             Text(stringResource(R.string.recovery_codes_done))
         }
     }

@@ -2,6 +2,8 @@ package net.sentinelsafeguard.app.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.security.crypto.EncryptedSharedPreferences
+import androidx.security.crypto.MasterKey
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -20,8 +22,9 @@ import kotlinx.serialization.json.put
  * 1. Sensitive fields are NEVER drafted. A field whose key names a
  *    secret (see [DraftLogic.DENIED_KEY_PARTS]) or whose input type
  *    the caller flags as sensitive is dropped before anything is
- *    stored. Drafts live in plain preferences, not the encrypted
- *    store, so a secret must never reach them.
+ *    stored. Drafts live in the encrypted store (E2 L-3, 1.7.37),
+ *    but the rule stands as defense in depth: a secret must never
+ *    reach a draft at all.
  * 2. Drafts expire. Anything older than seven days is pruned on
  *    read and on list — a stale draft is worse than none, because
  *    it can quietly overwrite fresher server state.
@@ -128,14 +131,34 @@ object DraftLogic {
 }
 
 /**
- * SharedPreferences-backed draft storage. Keys are namespaced per
- * form id ("draft.<formId>") so forms never collide, and expired
+ * EncryptedSharedPreferences-backed draft storage (E2 L-3,
+ * 1.7.37 — the [SecureStore] pattern: Keystore MasterKey,
+ * AES256_GCM). Keys are namespaced per form id
+ * ("draft.<formId>") so forms never collide, and expired
  * drafts are removed whenever they are encountered.
+ *
+ * The pre-1.7.37 store was PLAINTEXT preferences under
+ * [FILE_NAME]; it is DROPPED on first construction, never
+ * migrated (see [dropLegacyPlaintext]) — drafts are
+ * 7-day-ephemeral by design, and plaintext client content
+ * does not cross the encryption boundary.
  */
 class DraftStore(context: Context) {
 
-    private val prefs: SharedPreferences =
-        context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
+    private val prefs: SharedPreferences = run {
+        val app = context.applicationContext
+        dropLegacyPlaintext(app)
+        val masterKey = MasterKey.Builder(app)
+            .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+            .build()
+        EncryptedSharedPreferences.create(
+            app,
+            ENCRYPTED_FILE_NAME,
+            masterKey,
+            EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+            EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
+        )
+    }
 
     /**
      * Saves [fields] for [formId], with sensitive fields removed by
@@ -209,7 +232,46 @@ class DraftStore(context: Context) {
     private fun keyFor(formId: String): String = KEY_PREFIX + formId
 
     companion object {
+        /** The pre-1.7.37 PLAINTEXT drafts file name (E2 L-3).
+         *  Kept only so the legacy store can be found and
+         *  dropped. */
         const val FILE_NAME = "sentinel_drafts"
+
+        /** The encrypted drafts file (E2 L-3). */
+        const val ENCRYPTED_FILE_NAME = "sentinel_drafts_enc"
+
         private const val KEY_PREFIX = "draft."
+
+        /**
+         * E2 L-3: the pre-1.7.37 drafts lived in PLAINTEXT
+         * preferences under [FILE_NAME]. They are DROPPED —
+         * never migrated into the encrypted store: drafts are
+         * 7-day-ephemeral by design, and plaintext client
+         * content does not cross the boundary (the same
+         * doctrine as the field-sync queue's legacy drop,
+         * E2-H1). Runs on every store construction; a no-op
+         * once the legacy file is gone.
+         */
+        fun dropLegacyPlaintext(context: Context) {
+            val app = context.applicationContext
+            runCatching {
+                val file = java.io.File(
+                    java.io.File(app.applicationInfo.dataDir, "shared_prefs"),
+                    "$FILE_NAME.xml",
+                )
+                if (!file.exists()) return@runCatching
+                val legacy = app.getSharedPreferences(
+                    FILE_NAME, Context.MODE_PRIVATE,
+                )
+                if (legacy.all.isNotEmpty()) {
+                    net.sentinelsafeguard.app.util.Diagnostics.note(
+                        "DraftStore",
+                        "dropped the legacy plaintext drafts store (E2 L-3)",
+                    )
+                }
+                legacy.edit().clear().apply()
+                app.deleteSharedPreferences(FILE_NAME)
+            }
+        }
     }
 }

@@ -50,11 +50,21 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     var meLoaded by mutableStateOf(false)
         private set
 
+    /** E2 M-3 (1.7.37): true when the last /me attempt FAILED
+     *  (no payload at all). The shell used to build anyway and
+     *  default the missing role to OWNER; now a failed /me
+     *  builds the least-privilege shell AND surfaces this so
+     *  the person gets a retry instead of a silently wrong
+     *  session. Cleared by the next successful fetch. */
+    var meFailed by mutableStateOf(false)
+        private set
+
     fun refreshMe() {
         viewModelScope.launch {
             try {
                 val response = api.me()
                 me = response
+                meFailed = false
                 // E2-H1: persist the account binding for the
                 // per-account local stores (the field-sync
                 // queue namespaces its file by this id and
@@ -65,7 +75,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     secure.accountId = response.user.id
                 }
             } catch (e: Exception) {
-                // Flags stay off; the shell still builds.
+                // Flags stay off; the shell still builds — in
+                // the least-privilege shape (E2 M-3), with the
+                // failure surfaced for retry.
+                meFailed = true
             } finally {
                 meLoaded = true
             }
@@ -287,6 +300,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             wipeLocalAccountData()
             me = null
             meLoaded = false
+            meFailed = false
             signedIn = false
             locked = false
             updateAvailable = null

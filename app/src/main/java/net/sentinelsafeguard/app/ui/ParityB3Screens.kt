@@ -882,6 +882,36 @@ fun SubcontractorJobsScreen(viewModel: AppViewModel, nav: NavController) {
 
 @Composable
 fun DevProjectsScreen(viewModel: AppViewModel, nav: NavController) {
+    // E2 M-4 (1.7.37): the Developer section refuses at ENTRY
+    // on the same /me badge facts the drawer entry rides
+    // (ParityB3Logic.devNavVisible) — drawer hiding is no
+    // longer the only client barrier. The server checks the
+    // download on every call regardless.
+    if (!ParityB3Logic.devNavVisible(
+            viewModel.me?.user?.ownerBadge == true,
+            viewModel.me?.user?.devBadge == true,
+        )
+    ) {
+        LazyColumn {
+            item {
+                MirrorHeader(
+                    stringResource(R.string.b3_dev_title),
+                    MirrorCopy.subtitle("dev"),
+                )
+            }
+            item {
+                Column(Modifier.padding(horizontal = 16.dp)) {
+                    MirrorCard(stringResource(R.string.b3_dev_title)) {
+                        Text(
+                            stringResource(R.string.dev_gate_refusal),
+                            color = SentinelMuted,
+                        )
+                    }
+                }
+            }
+        }
+        return
+    }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var notice by remember { mutableStateOf<String?>(null) }

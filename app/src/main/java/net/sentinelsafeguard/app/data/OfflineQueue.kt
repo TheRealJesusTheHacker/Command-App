@@ -2,6 +2,8 @@ package net.sentinelsafeguard.app.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.security.crypto.EncryptedSharedPreferences
+import androidx.security.crypto.MasterKey
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -34,7 +36,8 @@ import net.sentinelsafeguard.app.data.api.syncMutations
  *   next flush.
  *
  * [OfflineLogic] is pure and unit-tested; [OfflineQueue] is the
- * SharedPreferences-backed store plus the flush itself.
+ * encrypted-store-backed store plus the flush itself (E2 L-3,
+ * 1.7.37 — it was plain SharedPreferences before).
  */
 
 enum class QueueEntryStatus { PENDING, SUPERSEDED }
@@ -220,14 +223,35 @@ data class FlushReport(
 )
 
 /**
- * SharedPreferences-backed offline queue. The whole queue is one
- * JSON array under one key — the queue is small (a phone's worth of
- * unsent ticket writes), and a single value keeps save/load atomic.
+ * EncryptedSharedPreferences-backed offline queue (E2 L-3,
+ * 1.7.37 — the [SecureStore] pattern: Keystore MasterKey,
+ * AES256_GCM). The whole queue is one JSON array under one
+ * key — the queue is small (a phone's worth of unsent ticket
+ * writes), and a single value keeps save/load atomic.
+ *
+ * The pre-1.7.37 queue was PLAINTEXT preferences under
+ * [FILE_NAME]; it is DROPPED on first construction, never
+ * migrated (see [dropLegacyPlaintext]) — queued writes are
+ * account-bound session content, and plaintext client
+ * content does not cross the encryption boundary (the same
+ * doctrine as the field-sync queue's legacy drop, E2-H1).
  */
 class OfflineQueue(context: Context) {
 
-    private val prefs: SharedPreferences =
-        context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
+    private val prefs: SharedPreferences = run {
+        val app = context.applicationContext
+        dropLegacyPlaintext(app)
+        val masterKey = MasterKey.Builder(app)
+            .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+            .build()
+        EncryptedSharedPreferences.create(
+            app,
+            ENCRYPTED_FILE_NAME,
+            masterKey,
+            EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+            EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
+        )
+    }
 
     fun entries(): List<QueueEntry> =
         OfflineLogic.deserializeEntries(prefs.getString(KEY_ENTRIES, null))
@@ -302,7 +326,47 @@ class OfflineQueue(context: Context) {
     }
 
     companion object {
+        /** The pre-1.7.37 PLAINTEXT queue file name (E2 L-3).
+         *  Kept only so the legacy store can be found and
+         *  dropped. */
         const val FILE_NAME = "sentinel_offline_queue"
+
+        /** The encrypted queue file (E2 L-3). */
+        const val ENCRYPTED_FILE_NAME = "sentinel_offline_queue_enc"
+
         private const val KEY_ENTRIES = "entries"
+
+        /**
+         * E2 L-3: the pre-1.7.37 queue lived in PLAINTEXT
+         * preferences under [FILE_NAME]. It is DROPPED —
+         * never migrated into the encrypted store: queued
+         * ticket writes are account-bound session content
+         * (wiped at every session end since AUDIT-171 M-03),
+         * and plaintext client content does not cross the
+         * boundary (the same doctrine as the field-sync
+         * queue's legacy drop, E2-H1). Runs on every queue
+         * construction; a no-op once the legacy file is gone.
+         */
+        fun dropLegacyPlaintext(context: Context) {
+            val app = context.applicationContext
+            runCatching {
+                val file = java.io.File(
+                    java.io.File(app.applicationInfo.dataDir, "shared_prefs"),
+                    "$FILE_NAME.xml",
+                )
+                if (!file.exists()) return@runCatching
+                val legacy = app.getSharedPreferences(
+                    FILE_NAME, Context.MODE_PRIVATE,
+                )
+                if (legacy.all.isNotEmpty()) {
+                    net.sentinelsafeguard.app.util.Diagnostics.note(
+                        "OfflineQueue",
+                        "dropped the legacy plaintext offline queue (E2 L-3)",
+                    )
+                }
+                legacy.edit().clear().apply()
+                app.deleteSharedPreferences(FILE_NAME)
+            }
+        }
     }
 }

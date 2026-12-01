@@ -52,6 +52,8 @@ import kotlinx.coroutines.launch
 import net.sentinelsafeguard.app.notify.NotifAllowAction
 import net.sentinelsafeguard.app.notify.NotifPermission
 import net.sentinelsafeguard.app.notify.NotifPermissionState
+import androidx.compose.ui.res.stringResource
+import net.sentinelsafeguard.app.R
 import net.sentinelsafeguard.app.ui.theme.SentinelGreen
 import net.sentinelsafeguard.app.util.Diagnostics
 import net.sentinelsafeguard.app.ui.theme.SentinelMuted
@@ -218,6 +220,30 @@ private fun AppShell(
     val me = viewModel.me
     val user = me?.user
 
+    // E2 M-3 (1.7.37): a FAILED /me (no payload at all) used
+    // to fall through and build a session on a defaulted
+    // role — the most privileged one. The failure is now
+    // surfaced with a retry: the person is told their account
+    // details could not be loaded and can fetch them again,
+    // instead of silently landing in a wrong-shaped shell.
+    if (me == null && viewModel.meFailed) {
+        Column(
+            Modifier.fillMaxSize().padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Spacer(Modifier.height(96.dp))
+            Text(
+                stringResource(R.string.me_load_failed),
+                color = SentinelMuted,
+            )
+            Spacer(Modifier.height(12.dp))
+            Button(onClick = { viewModel.refreshMe() }) {
+                Text(stringResource(R.string.me_load_retry))
+            }
+        }
+        return
+    }
+
     // APP-PARITY-B1 (1.7.32): the forced flows run IN the app
     // now, mirroring the contract's route-aware confinement
     // (§1.5): a flagged session reaches exactly the step the
@@ -318,7 +344,12 @@ private fun AppShell(
         )
     }
 
-    val role = user?.role ?: "OWNER"
+    // E2 M-3 (1.7.37): the role NEVER defaults to the most
+    // privileged value. A missing /me (reachable only when no
+    // fetch has failed — a failed fetch returns above with a
+    // retry) resolves through shellKind's defensive default:
+    // the portal shell, least privilege.
+    val role = user?.role ?: ""
     val structureRole = user?.structureRole
     if (MirrorNav.shellDefaulted(role, me?.portal ?: false, structureRole)) {
         // 1.5.4: the account's role matched NO known branch —
@@ -864,15 +895,31 @@ private fun AppShell(
                     // data).
                     composable("grievance") { GrievanceScreen(viewModel, nav) }
                     composable("grievancequeue") { GrievanceQueueScreen(viewModel, nav) }
-                    composable("admin") { AdminConsoleScreen(viewModel, nav) }
+                    // E2 M-4 (1.7.37): the admin console and
+                    // its sections refuse at ENTRY for a
+                    // non-privileged session (AdminGateLogic,
+                    // off /me's own badge/role facts) — drawer
+                    // hiding is no longer the only client
+                    // barrier. The server refuses regardless.
+                    composable("admin") {
+                        if (AdminGateLogic.adminVisible(viewModel.me?.user)) {
+                            AdminConsoleScreen(viewModel, nav)
+                        } else {
+                            AdminGateRefusal()
+                        }
+                    }
                     composable(
                         "adminsec/{key}",
                         arguments = listOf(navArgument("key") { type = NavType.StringType }),
                     ) { entry ->
-                        AdminSectionScreen(
-                            viewModel, nav,
-                            entry.arguments?.getString("key") ?: "overview",
-                        )
+                        if (AdminGateLogic.adminVisible(viewModel.me?.user)) {
+                            AdminSectionScreen(
+                                viewModel, nav,
+                                entry.arguments?.getString("key") ?: "overview",
+                            )
+                        } else {
+                            AdminGateRefusal()
+                        }
                     }
                     MirrorNav.INJECTED.forEach { injected ->
                         composable(injected.key) { InjectedScreen(viewModel, nav, injected.key) }
@@ -924,6 +971,26 @@ private fun viewRoute(view: MirrorView): String = view.key
  * the tile (the server refuses the Stripe twins regardless —
  * this gate is presentation, not the wall).
  */
+/**
+ * E2 M-4 (1.7.37): the admin console's entry refusal — the
+ * same shape the Stripe/CF owner gates render when a section
+ * is reached directly without the privilege (a card carrying
+ * the refusal line). The server refuses the admin twins
+ * regardless; this keeps the surface itself honest.
+ */
+@Composable
+fun AdminGateRefusal() {
+    Column {
+        MirrorHeader("Admin")
+        MirrorCard("Admin") {
+            Text(
+                stringResource(R.string.admin_gate_admin_only),
+                color = SentinelMuted,
+            )
+        }
+    }
+}
+
 @Composable
 fun AdminConsoleScreen(viewModel: AppViewModel, nav: androidx.navigation.NavController) {
     val isOwner = StripeLogic.ownerVisible(viewModel.me?.user)

@@ -316,6 +316,23 @@ fun copySensitive(context: Context, text: String) {
     manager.setPrimaryClip(data)
 }
 
+/**
+ * E2 M-5 (1.7.37): clears the clipboard — the companion to
+ * [copySensitive] for surfaces that put standalone
+ * credentials on it (recovery codes, the TOTP seed): when
+ * the person dismisses the codes, the last copied value
+ * goes with them instead of lingering in clipboard history.
+ */
+fun clearClipboard(context: Context) {
+    val manager = context.getSystemService(android.content.ClipboardManager::class.java)
+        ?: return
+    if (android.os.Build.VERSION.SDK_INT >= 28) {
+        manager.clearPrimaryClip()
+    } else {
+        manager.setPrimaryClip(android.content.ClipData.newPlainText("", ""))
+    }
+}
+
 /** Share bytes as a file (PDF documents, photos, voice notes)
  *  through the app's FileProvider cache share path. */
 fun shareBytes(context: Context, fileName: String, mimeType: String, bytes: ByteArray) {

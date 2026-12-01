@@ -804,4 +804,8 @@
     <string name="b3_ctos_gate_note">Note</string>
     <string name="b3_ctos_gate_add">Register target</string>
     <string name="b3_ctos_gate_revoke">Revoke</string>
+    <string name="admin_gate_admin_only">Admin only.</string>
+    <string name="dev_gate_refusal">Developer access only.</string>
+    <string name="me_load_failed">Your account details could not be loaded.</string>
+    <string name="me_load_retry">Retry</string>
 </resources>
