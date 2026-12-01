@@ -56,6 +56,12 @@ object MirrorNav {
         MirrorGroup(
             "Clients", listOf(
                 MirrorView("clients", "Clients"),
+                // APP-PARITY-B1 (1.7.32): the web's Partners
+                // section + the staff onboarding review queue,
+                // seated in the Clients area — partners in their
+                // own surface, never inside the Clients list.
+                MirrorView("partners", "Partners"),
+                MirrorView("onboarding", "Onboarding Queue"),
                 MirrorView("cf2assurance", "Documents & Assurance"),
             )
         ),
@@ -421,6 +427,10 @@ fun mirrorViewIcon(key: String): Int = when (key) {
     "engagements" -> R.drawable.ic_nav_engagements
     "b4fdesk" -> R.drawable.ic_nav_b4fdesk
     "clients" -> R.drawable.ic_nav_clients
+    // APP-PARITY-B1 (1.7.32): dedicated marks for the two
+    // Clients-area additions.
+    "partners" -> R.drawable.ic_nav_partners
+    "onboarding" -> R.drawable.ic_nav_onboarding
     "cf2assurance" -> R.drawable.ic_nav_cf2assurance
     "invoices" -> R.drawable.ic_nav_invoices
     "stripefin" -> R.drawable.ic_nav_stripefin
@@ -517,6 +527,11 @@ object MirrorCopy {
     fun title(key: String, fallback: String): String = VIEW_TITLES[key] ?: fallback
 
     val SUBTITLES: Map<String, String> = mapOf(
+        // APP-PARITY-B1 (1.7.32): the web sections' own
+        // words where the web states them (partners), and
+        // the queue panel's behavior stated plainly.
+        "partners" to "Sentinel's partners — businesses we work with mutually: we do services for them and they do services for us. Partners live here, not in Clients, and a partner contact with a Command account gets the partner portal. Partners carry no Family/Friends tier.",
+        "onboarding" to "Portal onboarding submissions and CSV-import staging awaiting staff review. Approving applies the submission — the client record is created or updated from it. Rejecting needs a note the client will see.",
         "cases" to "Every engagement as a working case — board, directory, and full case files.",
         "assets" to "Two registers, kept separate: Sentinel's own equipment first, then the gear tracked for clients.",
         "invoices" to "Real billing documents — line items, tax, a true lifecycle, and a printable invoice for every client.",

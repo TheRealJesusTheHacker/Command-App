@@ -359,4 +359,98 @@
     <string name="ownership_confirm_button">Transfer ownership</string>
     <string name="ownership_failed">Ownership could not be transferred. Try again.</string>
     <string name="ownership_done">Done</string>
+
+    <!-- APP-PARITY-B1 (1.7.32): own-account security (contract
+         §1.5) — Settings → Sign-in & security + forced flows. -->
+    <string name="account_passphrase_title">Change passphrase</string>
+    <string name="account_passphrase_explainer">Change the passphrase for your own account. The new passphrase must be 12+ characters with lower, upper, and a digit. Changing it signs out every app device on the account — including this phone — so you sign in fresh with the new passphrase.</string>
+    <string name="account_current_passphrase_label">Current passphrase</string>
+    <string name="account_new_passphrase_label">New passphrase</string>
+    <string name="account_confirm_passphrase_label">New passphrase again</string>
+    <string name="account_passphrase_mismatch">The new passphrases don\'t match.</string>
+    <string name="account_passphrase_button">Change passphrase</string>
+    <string name="account_passphrase_saving">Changing…</string>
+    <string name="account_passphrase_done_note">Every app device on this account was signed out by the change, this phone included. Sign in with the new passphrase to continue.</string>
+    <string name="account_sign_in_again">Sign in again</string>
+    <string name="account_passphrase_failed">The passphrase could not be changed. Try again.</string>
+    <string name="account_totp_title">Two-factor authentication</string>
+    <string name="account_totp_on_explainer">Two-factor is on for your account. Starting enrollment again replaces the authenticator secret — the current one keeps working until you confirm the new one with a code.</string>
+    <string name="account_totp_off_explainer">Add a time-based code from an authenticator app to your sign-in. Start enrollment, add the key to your authenticator, then confirm with a code — two-factor turns on only when the code confirms.</string>
+    <string name="account_totp_start_button">Start enrollment</string>
+    <string name="account_totp_restart_button">Restart enrollment</string>
+    <string name="account_totp_starting">Starting…</string>
+    <string name="account_totp_key_label">Authenticator key</string>
+    <string name="account_copy">Copy</string>
+    <string name="account_totp_copy_uri">Copy sign-in URI</string>
+    <string name="account_totp_code_label">6-digit code</string>
+    <string name="account_totp_confirm_button">Confirm</string>
+    <string name="account_totp_confirming">Confirming…</string>
+    <string name="account_totp_cancel">Cancel</string>
+    <string name="account_totp_failed">Two-factor enrollment could not be updated. Try again.</string>
+
+    <!-- APP-PARITY-B1 (1.7.32): forced-flow screens — the app
+         confinement mirroring the server's (§1.5). -->
+    <string name="forced_passphrase_title">Passphrase change required</string>
+    <string name="forced_passphrase_body">Your passphrase must be changed before Command opens — the server has confined this session to this step and your account until it is done.</string>
+    <string name="forced_totp_title">Two-factor enrollment required</string>
+    <string name="forced_totp_body">This account must finish two-factor enrollment before Command opens — the server has confined this session to this step and your account until it is done.</string>
+    <string name="forced_sign_out">Sign out</string>
+
+    <!-- APP-PARITY-B1 (1.7.32): Partners (contract §1.1). -->
+    <string name="partners_empty_title">No partners yet</string>
+    <string name="partners_empty_body">Partners appear here once the first partner record exists — partners are added from Sentinel Command on the web.</string>
+    <string name="partners_back">← Back</string>
+    <string name="partners_not_partner_title">Not a partner</string>
+    <string name="partners_not_partner_body">That record isn\'t a partner — partners live in their own section, apart from Clients.</string>
+    <string name="partners_call">Call</string>
+    <string name="partners_email">Email</string>
+    <string name="partners_portal_note">Portal access for a partner contact is granted from Admin → Members like any portal account (role Client, linked to this record) — they land in the partner portal and see only this record and its linked work.</string>
+
+    <!-- APP-PARITY-B1 (1.7.32): onboarding queue (§1.3). -->
+    <string name="onboarding_empty_title">Review queue is empty</string>
+    <string name="onboarding_empty_body">No onboarding submissions are awaiting review.</string>
+    <string name="onboarding_approve">Approve</string>
+    <string name="onboarding_reject">Reject</string>
+    <string name="onboarding_cancel">Cancel</string>
+    <string name="onboarding_drafts_note">%1$d onboarding draft(s) are still being filled in — drafts appear here when they are submitted.</string>
+    <string name="onboarding_approve_confirm_title">Approve + apply</string>
+    <string name="onboarding_approve_confirm_body">Approve %1$s and apply it now? The client record is created or updated from the submission in one step — if anything fails, nothing is applied and the submission stays pending.</string>
+    <string name="onboarding_reject_confirm_title">Reject submission</string>
+    <string name="onboarding_reject_confirm_body">Reject %1$s? A rejection needs a note — the client sees that something was declined and why.</string>
+    <string name="onboarding_reject_note_label">Rejection note (the client sees this)</string>
+
+    <!-- APP-PARITY-B1 (1.7.32): member badges (contract §1.2). -->
+    <string name="member_badges_held">On this account</string>
+    <string name="member_badges_not_held">Not on this account</string>
+    <string name="member_badges_transfer_only">Transfer only</string>
+    <string name="member_badges_grant">Grant</string>
+    <string name="member_badges_revoke">Revoke</string>
+    <string name="member_badges_owner_note">Badges are granted by the owner personally — this view is read-only for your account.</string>
+    <string name="member_badges_grant_title">Grant the %1$s badge?</string>
+    <string name="member_badges_revoke_title">Revoke the %1$s badge?</string>
+    <string name="member_badges_grant_body">Give %2$s the %1$s badge? The change applies at once.</string>
+    <string name="member_badges_revoke_body">Remove the %1$s badge from %2$s? The change applies at once.</string>
+
+    <!-- APP-PARITY-B1 (1.7.32): sign-in pre-auth legs (§1.6). -->
+    <string name="signin_preauth_redeem_link">Redeem an invite</string>
+    <string name="signin_preauth_activate_link">Activate your account</string>
+    <string name="signin_preauth_recovery_link">Use a recovery code</string>
+    <string name="signin_preauth_back">Back</string>
+    <string name="signin_preauth_failed">That could not be completed. Check the details and try again.</string>
+    <string name="signin_preauth_redeem_explainer">Got an invite code? Create your account here — pick the name you\'ll sign in with and a passphrase (12+ characters with lower, upper, and a digit).</string>
+    <string name="signin_preauth_code_label">Invite code</string>
+    <string name="signin_preauth_name_label">Your name (you sign in with this)</string>
+    <string name="signin_preauth_passphrase_label">New passphrase</string>
+    <string name="signin_preauth_confirm_label">New passphrase again</string>
+    <string name="signin_preauth_redeem_submit">Create account</string>
+    <string name="signin_preauth_redeem_submitting">Creating account…</string>
+    <string name="signin_preauth_activate_explainer">Got a setup link from your admin? Paste the token from the link here and choose your passphrase. A weak passphrase is refused before the link is used, so you can fix it and try again.</string>
+    <string name="signin_preauth_token_label">Setup token</string>
+    <string name="signin_preauth_activate_submit">Activate account</string>
+    <string name="signin_preauth_activate_submitting">Activating…</string>
+    <string name="signin_preauth_recovery_explainer">Lost your passphrase? Enter one of your account\'s recovery codes and choose a new passphrase. The code works once — using it resets the account it belongs to and signs out its sessions and devices.</string>
+    <string name="signin_preauth_recovery_label">Recovery code</string>
+    <string name="signin_preauth_recovery_submit">Reset passphrase</string>
+    <string name="signin_preauth_recovery_submitting">Resetting…</string>
+    <string name="signin_preauth_mismatch">The new passphrases don\'t match.</string>
 </resources>

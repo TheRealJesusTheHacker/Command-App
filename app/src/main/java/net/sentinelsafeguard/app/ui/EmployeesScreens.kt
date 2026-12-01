@@ -22,13 +22,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import net.sentinelsafeguard.app.R
 import net.sentinelsafeguard.app.data.api.createEmployee
 import net.sentinelsafeguard.app.data.api.createEmployeeInvite
 import net.sentinelsafeguard.app.data.api.deleteEmployee
@@ -36,15 +39,19 @@ import net.sentinelsafeguard.app.data.api.editEmployee
 import net.sentinelsafeguard.app.data.api.employeeDetail
 import net.sentinelsafeguard.app.data.api.employees
 import net.sentinelsafeguard.app.data.api.employeesWorkload
+import net.sentinelsafeguard.app.data.api.reissueSetup
+import net.sentinelsafeguard.app.data.api.resetMemberTotp
 import net.sentinelsafeguard.app.data.api.revokeAllEmployeeSessions
 import net.sentinelsafeguard.app.data.api.revokeEmployeeInvite
 import net.sentinelsafeguard.app.data.api.revokeEmployeeSession
+import net.sentinelsafeguard.app.data.api.sendResetLink
 import net.sentinelsafeguard.app.data.api.setEmployeeActive
 import net.sentinelsafeguard.app.data.api.setEmployeeClient
 import net.sentinelsafeguard.app.data.api.setEmployeeModNote
 import net.sentinelsafeguard.app.data.api.setEmployeeMustReset
 import net.sentinelsafeguard.app.data.api.setEmployeeRole
 import net.sentinelsafeguard.app.data.api.setEmployeeSuspend
+import net.sentinelsafeguard.app.data.api.setMemberBadge
 import net.sentinelsafeguard.app.ui.theme.SentinelMuted
 
 /**
@@ -237,6 +244,12 @@ fun EmployeeProfileScreen(viewModel: AppViewModel, nav: NavController, employeeI
     val scope = rememberCoroutineScope()
     var actionError by remember { mutableStateOf<String?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
+    // APP-PARITY-B1 (1.7.32): the user-account admin actions'
+    // confirm target ("reset" | "reissue" | "totp") and the
+    // server's answer, shown in the Moderation card.
+    var accountAction by remember { mutableStateOf<String?>(null) }
+    var accountNotice by remember { mutableStateOf<String?>(null) }
+    var accountName by remember { mutableStateOf("") }
     var modNote by remember { mutableStateOf<String?>(null) }
     var inviteRole by remember { mutableStateOf("STAFF") }
     var inviteCode by remember { mutableStateOf<String?>(null) }
@@ -289,6 +302,19 @@ fun EmployeeProfileScreen(viewModel: AppViewModel, nav: NavController, employeeI
                             }
                             ActionErrorText(actionError)
                         }
+                    }
+                    // APP-PARITY-B1 (1.7.32): the member's badges
+                    // — the same badge area Admin → Members
+                    // renders, now writable per contract §1.2:
+                    // grant/revoke for Admin / Verified / Dev
+                    // when the VIEWER is the owner (the server's
+                    // owner lock is the wall; this gate is
+                    // presentation), the Owner badge state-only
+                    // (transfer-only, §1.7.30).
+                    item {
+                        MemberBadgesCard(
+                            viewModel, user, viewModel.me?.user?.role,
+                        ) { state.reloadKey++ }
                     }
                     val workload = Phase3Logic.obj(data, "workload")
                     if (workload != null) {
@@ -413,6 +439,47 @@ fun EmployeeProfileScreen(viewModel: AppViewModel, nav: NavController, employeeI
                                     "Two-factor enrolled",
                                     if (Phase3Logic.bool(moderation, "totpEnrolled") == true) "Yes" else "No",
                                 )
+                                // APP-PARITY-B1 (1.7.32): the
+                                // user-account admin actions
+                                // (contract §1.4) — each behind a
+                                // plain confirm naming what it
+                                // does; the server's answer or
+                                // refusal renders verbatim.
+                                Spacer(Modifier.height(8.dp))
+                                Text(
+                                    "Account help",
+                                    color = SentinelMuted,
+                                    style = MaterialTheme.typography.labelLarge,
+                                )
+                                if (accountNotice != null) {
+                                    Text(
+                                        accountNotice!!,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                }
+                                Row {
+                                    OutlinedButton(
+                                        onClick = {
+                                            accountName = Phase3Logic.str(user, "displayName")
+                                            accountAction = "reset"
+                                        },
+                                        modifier = Modifier.padding(end = 8.dp),
+                                    ) { Text("Send reset link") }
+                                    OutlinedButton(
+                                        onClick = {
+                                            accountName = Phase3Logic.str(user, "displayName")
+                                            accountAction = "reissue"
+                                        },
+                                    ) { Text("Reissue setup") }
+                                }
+                                Spacer(Modifier.height(4.dp))
+                                OutlinedButton(
+                                    onClick = {
+                                        accountName = Phase3Logic.str(user, "displayName")
+                                        accountAction = "totp"
+                                    },
+                                ) { Text("Reset two-factor") }
                                 Spacer(Modifier.height(8.dp))
                                 Text("Role", color = SentinelMuted, style = MaterialTheme.typography.labelLarge)
                                 ChoiceMenu(
@@ -515,6 +582,60 @@ fun EmployeeProfileScreen(viewModel: AppViewModel, nav: NavController, employeeI
             },
         )
     }
+    // APP-PARITY-B1 (1.7.32): the account-help confirms. Each
+    // names exactly what it does; the server's answer lands
+    // in the Moderation card, its refusal in the error line —
+    // both verbatim.
+    val runAccount: (suspend () -> JsonObject) -> Unit = { call ->
+        scope.launch {
+            try {
+                val r = call()
+                accountNotice = Phase3Logic.str(r, "message")
+                actionError = null
+                state.reloadKey++
+            } catch (e: Exception) {
+                actionError = plainError(e, "That could not be done. Try again.")
+            }
+        }
+    }
+    when (accountAction) {
+        "reset" -> ConfirmGate(
+            title = "Send reset link",
+            body = "Send $accountName a link to set a new passphrase? " +
+                "Your own account can't use this — the server will " +
+                "point you to Change passphrase in Settings instead.",
+            confirmLabel = "Send reset link",
+            onDismiss = { accountAction = null },
+            onConfirm = {
+                accountAction = null
+                runAccount { viewModel.api.sendResetLink(employeeId) }
+            },
+        )
+        "reissue" -> ConfirmGate(
+            title = "Reissue setup",
+            body = "Resend the setup invite for $accountName? This only " +
+                "works while the account hasn't been activated — an " +
+                "activated account has no setup link to resend.",
+            confirmLabel = "Reissue setup",
+            onDismiss = { accountAction = null },
+            onConfirm = {
+                accountAction = null
+                runAccount { viewModel.api.reissueSetup(employeeId) }
+            },
+        )
+        "totp" -> ConfirmGate(
+            title = "Reset two-factor",
+            body = "Reset two-factor for $accountName? Their authenticator " +
+                "enrollment is cleared and their app devices are signed " +
+                "out — they enroll again at the next sign-in.",
+            confirmLabel = "Reset two-factor",
+            onDismiss = { accountAction = null },
+            onConfirm = {
+                accountAction = null
+                runAccount { viewModel.api.resetMemberTotp(employeeId) }
+            },
+        )
+    }
 }
 
 @Composable
@@ -585,5 +706,135 @@ fun EmployeeFormScreen(viewModel: AppViewModel, nav: NavController, employeeId: 
                 }
             }
         }
+    }
+}
+
+/**
+ * APP-PARITY-B1-2026-11-30 (1.7.32): the member's badges —
+ * the app mirror of the badge area on the web's member
+ * profile (setuserbadge, contract §1.2). States read from
+ * the profile payload's badge booleans. Grant/revoke renders
+ * ONLY for the three writable badges and ONLY when the
+ * viewer's own role is OWNER (the server's owner lock is the
+ * wall — a non-owner write would be refused in the server's
+ * words; this gate is presentation, matching the web, where
+ * the controls ride the owner session). The Owner badge is
+ * state-only with its transfer-only note: NO owner
+ * grant/revoke control exists here — the 1.7.30 transfer
+ * flow is the only owner path, exactly as the contract
+ * keeps it.
+ */
+@Composable
+private fun MemberBadgesCard(
+    viewModel: AppViewModel,
+    user: JsonObject,
+    viewerRole: String?,
+    onChanged: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var error by remember { mutableStateOf<String?>(null) }
+    var notice by remember { mutableStateOf<String?>(null) }
+    var pending by remember {
+        mutableStateOf<Pair<ParityB1Logic.BadgeSpec, Boolean>?>(null)
+    }
+    val uid = Phase3Logic.int(user, "id")
+    val canManage = ParityB1Logic.canManageBadges(viewerRole)
+    val name = Phase3Logic.str(user, "displayName")
+    MirrorCard("Badges") {
+        ParityB1Logic.ALL_BADGES.forEach { spec ->
+            val held = ParityB1Logic.badgeHeld(user, spec)
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(spec.label, style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        if (held) {
+                            stringResource(R.string.member_badges_held)
+                        } else {
+                            stringResource(R.string.member_badges_not_held)
+                        },
+                        color = SentinelMuted,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                when {
+                    spec == ParityB1Logic.OWNER_BADGE -> Text(
+                        stringResource(R.string.member_badges_transfer_only),
+                        color = SentinelMuted,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    canManage && uid != null -> {
+                        if (held) {
+                            OutlinedButton(onClick = { pending = spec to false }) {
+                                Text(stringResource(R.string.member_badges_revoke))
+                            }
+                        } else {
+                            Button(onClick = { pending = spec to true }) {
+                                Text(stringResource(R.string.member_badges_grant))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (!canManage) {
+            Text(
+                stringResource(R.string.member_badges_owner_note),
+                color = SentinelMuted,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        if (notice != null) {
+            Text(
+                notice!!,
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        ActionErrorText(error)
+    }
+    pending?.let { (spec, value) ->
+        ConfirmGate(
+            title = stringResource(
+                if (value) {
+                    R.string.member_badges_grant_title
+                } else {
+                    R.string.member_badges_revoke_title
+                },
+                spec.label,
+            ),
+            body = stringResource(
+                if (value) {
+                    R.string.member_badges_grant_body
+                } else {
+                    R.string.member_badges_revoke_body
+                },
+                spec.label, name,
+            ),
+            confirmLabel = stringResource(
+                if (value) R.string.member_badges_grant else R.string.member_badges_revoke,
+            ),
+            onDismiss = { pending = null },
+            onConfirm = {
+                pending = null
+                if (uid != null) {
+                    scope.launch {
+                        try {
+                            val r = viewModel.api.setMemberBadge(uid, spec.key, value)
+                            notice = Phase3Logic.str(r, "message")
+                            error = null
+                            onChanged()
+                        } catch (e: Exception) {
+                            error = plainError(
+                                e,
+                                "That badge change could not be saved. Try again.",
+                            )
+                        }
+                    }
+                }
+            },
+        )
     }
 }

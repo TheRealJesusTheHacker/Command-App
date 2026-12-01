@@ -1,0 +1,14 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <!-- APP-PARITY-B1 (1.7.32): two figures side by side —
+         partnership. Same single-color style as ic_nav_clients. -->
+    <path android:fillColor="#FF000000"
+        android:pathData="M4.6 7.4 a3.1 3.1 0 1 0 6.2 0 a3.1 3.1 0 1 0 -6.2 0 Z"/>
+    <path android:fillColor="#FF000000"
+        android:pathData="M2.2 19.8 v-1.7 c0 -2.9 2.5 -4.5 5.5 -4.5 c1 0 1.9 0.2 2.7 0.5 c-0.8 0.9 -1.3 2 -1.3 3.4 v2.3 Z"/>
+    <path android:fillColor="#FF000000"
+        android:pathData="M13.2 7.4 a3.1 3.1 0 1 0 6.2 0 a3.1 3.1 0 1 0 -6.2 0 Z"/>
+    <path android:fillColor="#FF000000"
+        android:pathData="M13.5 14.1 c2.9 0.2 5.3 1.8 5.3 4.5 v1.9 h-6.3 v-2.3 c0 -1.7 0.3 -3 1 -4.1 Z"/>
+</vector>

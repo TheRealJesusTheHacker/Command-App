@@ -136,6 +136,39 @@ data class ForgotPasswordResponse(
     val message: String? = null,
 )
 
+/**
+ * APP-PARITY-B1-2026-11-30 (1.7.32): the contract §1.6
+ * pre-auth legs. Each answers {ok, message, id} — the
+ * message is the handler's own (success wording, or the ONE
+ * unified refusal), shown verbatim; nothing here varies by
+ * cause (anti-enumeration, preserved from the handlers).
+ */
+@Serializable
+data class RedeemInviteRequest(
+    val code: String,
+    val displayName: String,
+    val passphrase: String,
+)
+
+@Serializable
+data class ActivateAccountRequest(
+    val token: String,
+    val newPassphrase: String,
+)
+
+@Serializable
+data class RecoveryResetRequest(
+    val recoveryCode: String,
+    val newPassphrase: String,
+)
+
+@Serializable
+data class PreAuthActionResponse(
+    val ok: Boolean = false,
+    val message: String? = null,
+    val id: Int? = null,
+)
+
 @Serializable
 data class MeResponse(
     val ok: Boolean = true,

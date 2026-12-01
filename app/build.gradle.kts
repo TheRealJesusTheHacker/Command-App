@@ -730,8 +730,32 @@ android {
         // both 1.7.29 and 1.7.31 even though its versionName
         // sorts lower — Android orders updates by
         // versionCode alone.
-        versionCode = 149
-        versionName = "1.7.30"
+        // 1.7.32: APP-PARITY-B1-2026-11-30 — parity Batch 1
+        // (people & access), the app mirrors of the frozen
+        // contract (APP-PARITY-CONTRACT-2026-11-30 §1):
+        // (1) PARTNERS — a staff Partners surface (list +
+        // profile) in the Clients area, partner-kind only,
+        // riding /api/app/partners(+/{id}); partners never
+        // ride the Clients list and carry no tier surface.
+        // (2) BADGE WRITE — the member profile's Badges card
+        // grants/revokes Admin / Verified / Dev for an OWNER
+        // viewer (the server's owner lock is untouched); the
+        // Owner badge stays transfer-only — no owner control.
+        // (3) ONBOARDING QUEUE — staff review list with
+        // approve (applies in one server transaction) and
+        // reject (the note is required; the client sees it).
+        // (4) USER-ADMIN — Send reset link / Reissue setup /
+        // Reset TOTP in the member Moderation card, each
+        // behind a plain confirm. (5) OWN-ACCOUNT SECURITY —
+        // Settings → Sign-in & security gains Change
+        // passphrase + TOTP enroll/confirm; the forced flows
+        // now run IN the app under the contract's route-aware
+        // confinement (the web-deferral notice is gone).
+        // (6) PRE-AUTH LEGS — the sign-in screen gains
+        // Redeem invite / Activate account / Recovery-code
+        // reset, unauthenticated, unified refusals verbatim.
+        versionCode = 150
+        versionName = "1.7.32"
 
         buildConfigField("String", "API_BASE_URL", "\"https://command.sentinelsafeguard.net\"")
         // The CF Access values are deliberately NOT build config

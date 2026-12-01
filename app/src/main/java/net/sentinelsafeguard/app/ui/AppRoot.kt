@@ -218,27 +218,25 @@ private fun AppShell(
     val me = viewModel.me
     val user = me?.user
 
-    // Forced flows resolve on web (spec §2.3): the app refuses
-    // with web's plain wording rather than improvising them.
-    if (user?.mustReset == true) {
-        ForcedFlowNotice(
-            "Passphrase change required",
-            "Your passphrase must be changed before Command opens. " +
-                "That step happens in Sentinel Command on the web — sign in there, " +
-                "change the passphrase, then come back here.",
-            viewModel,
-        )
-        return
-    }
-    if (user?.totpEnrollmentRequired == true) {
-        ForcedFlowNotice(
-            "Two-factor enrollment required",
-            "This account must finish two-factor enrollment before Command opens. " +
-                "That step happens in Sentinel Command on the web — sign in there, " +
-                "finish enrollment, then come back here.",
-            viewModel,
-        )
-        return
+    // APP-PARITY-B1 (1.7.32): the forced flows run IN the app
+    // now, mirroring the contract's route-aware confinement
+    // (§1.5): a flagged session reaches exactly the step the
+    // server confines it to — passphrase change when
+    // mustReset, TOTP enrollment when enrollment is required
+    // (passphrase first when both flags ride) — and nothing
+    // else renders until the flag clears. The confinement is
+    // the server's; this routing mirrors it 1:1
+    // (ParityB1Logic.forcedStep, suite-pinned).
+    when (ParityB1Logic.forcedStep(user)) {
+        ParityB1Logic.ForcedStep.PASSPHRASE -> {
+            ForcedPassphraseScreen(viewModel)
+            return
+        }
+        ParityB1Logic.ForcedStep.TOTP -> {
+            ForcedTotpScreen(viewModel)
+            return
+        }
+        ParityB1Logic.ForcedStep.NONE -> Unit
     }
 
     // Do All 1.4.0 (item 6) — first run: the notification
@@ -588,6 +586,23 @@ private fun AppShell(
                             entry.arguments?.getInt("id"),
                         )
                     }
+                    // APP-PARITY-B1 (1.7.32): Partners + the
+                    // staff onboarding queue, seated in the
+                    // Clients area exactly as web seats them —
+                    // partner records never ride the Clients
+                    // list (the server's payloads separate the
+                    // kinds; these surfaces stay separate too).
+                    composable("partners") { PartnersScreen(viewModel, nav) }
+                    composable(
+                        "partner/{id}",
+                        arguments = listOf(navArgument("id") { type = NavType.IntType }),
+                    ) { entry ->
+                        PartnerProfileScreen(
+                            viewModel, nav,
+                            entry.arguments?.getInt("id") ?: 0,
+                        )
+                    }
+                    composable("onboarding") { OnboardingQueueScreen(viewModel, nav) }
                     composable("cases") { CasesScreen(viewModel, nav) }
                     composable(
                         "case/{id}",
@@ -881,17 +896,6 @@ private fun drawerItemColors() = NavigationDrawerItemDefaults.colors(
 /** Drawer route for a nav view: every view is built (Phase 9
  *  closed the ledger), so the key IS the route. */
 private fun viewRoute(view: MirrorView): String = view.key
-
-@Composable
-private fun ForcedFlowNotice(title: String, body: String, viewModel: AppViewModel) {
-    Column(Modifier.padding(16.dp)) {
-        Text(title, style = MaterialTheme.typography.titleLarge)
-        Spacer(Modifier.height(8.dp))
-        Text(body, color = SentinelMuted)
-        Spacer(Modifier.height(16.dp))
-        Button(onClick = { viewModel.signOut {} }) { Text("Sign out") }
-    }
-}
 
 /**
  * The Admin console (spec §2.1): its own grouped structure —

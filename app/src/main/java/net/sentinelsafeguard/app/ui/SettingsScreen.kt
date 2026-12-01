@@ -314,6 +314,18 @@ fun SettingsScreen(
         OwnershipTransferContent(viewModel)
         Spacer(Modifier.height(8.dp))
 
+        // APP-PARITY-B1 (1.7.32): own-account security —
+        // Change passphrase + Two-factor enrollment, the app
+        // mirrors of the web's account actions (contract
+        // §1.5), seated in Sign-in & security with the
+        // recovery codes and the transfer flow. The same
+        // contents power the forced flows when the server
+        // flags the session (AppRoot routes there instead).
+        ChangePassphraseContent(viewModel)
+        Spacer(Modifier.height(8.dp))
+        TotpEnrollmentContent(viewModel)
+        Spacer(Modifier.height(8.dp))
+
         // PARITY-1731 (1.7.31): My devices — the full enrolled
         // list the devices payload already carries (Settings
         // previously surfaced only the current device, in "This

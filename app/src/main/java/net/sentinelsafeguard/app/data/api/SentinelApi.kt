@@ -249,6 +249,69 @@ class SentinelApi(
         )
     }
 
+    /**
+     * APP-PARITY-B1-2026-11-30 (1.7.32): the three remaining
+     * pre-auth account legs, riding the contract §1.6 routes —
+     * UNAUTHENTICATED like [forgotPassword] (no device token
+     * rides, whatever this client may hold). Each answers
+     * {ok, message, id} on success and the handler's ONE
+     * unified refusal on any failure (anti-enumeration: the
+     * app never varies its display by cause, because the
+     * server never names one). Refusals and the shared
+     * per-IP throttle (429) throw [ApiException] carrying the
+     * server's message verbatim.
+     */
+    suspend fun redeemInvite(
+        code: String,
+        displayName: String,
+        passphrase: String,
+    ): PreAuthActionResponse {
+        val payload = json.encodeToString(
+            RedeemInviteRequest(code, displayName, passphrase),
+        )
+        return preAuthPost("/api/app/auth/redeeminvite", payload)
+    }
+
+    suspend fun activateAccount(
+        token: String,
+        newPassphrase: String,
+    ): PreAuthActionResponse {
+        val payload = json.encodeToString(
+            ActivateAccountRequest(token, newPassphrase),
+        )
+        return preAuthPost("/api/app/auth/activateaccount", payload)
+    }
+
+    suspend fun recoveryReset(
+        recoveryCode: String,
+        newPassphrase: String,
+    ): PreAuthActionResponse {
+        val payload = json.encodeToString(
+            RecoveryResetRequest(recoveryCode, newPassphrase),
+        )
+        return preAuthPost("/api/app/auth/recoveryreset", payload)
+    }
+
+    private suspend fun preAuthPost(
+        path: String,
+        payload: String,
+    ): PreAuthActionResponse {
+        val response = transport.execute(
+            HttpRequest("POST", path, payload, headers(authenticated = false)),
+        )
+        val parsed = runCatching {
+            json.decodeFromString<PreAuthActionResponse>(response.body)
+        }.getOrNull()
+        val message = parsed?.message?.takeIf { it.isNotBlank() }
+        if (response.status in 200..299 && parsed != null && message != null) {
+            return parsed
+        }
+        throw ApiException(
+            response.status,
+            message ?: plainError(response.status, response.body),
+        )
+    }
+
     suspend fun logout() {
         try {
             call("POST", "/api/app/auth/logout")
