@@ -8,13 +8,19 @@
 // matching the estate harness, which runs the suite from the root.
 // Gradle Test tasks default their working directory to the module
 // directory (app/), where those paths do not exist and every read
-// throws FileNotFoundException. Pin the test tasks' working directory
-// to the repository root so CI runs the same suite the same way.
-// No test is changed by this script.
+// throws FileNotFoundException.
+//
+// The override is applied in projectsEvaluated, after all project
+// configuration has finished: the Android Gradle Plugin sets the
+// unit-test tasks' working directory during its own configuration,
+// which runs after init-script configuration actions and would
+// overwrite an earlier assignment. No test is changed by this script.
 import org.gradle.api.tasks.testing.Test
 
-gradle.allprojects {
-    tasks.withType(Test).configureEach {
-        workingDir = rootProject.projectDir
+gradle.projectsEvaluated {
+    gradle.rootProject.allprojects { project ->
+        project.tasks.withType(Test).configureEach {
+            workingDir = project.rootProject.projectDir
+        }
     }
 }
