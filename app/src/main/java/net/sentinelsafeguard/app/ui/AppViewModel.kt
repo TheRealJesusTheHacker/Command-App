@@ -53,7 +53,17 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun refreshMe() {
         viewModelScope.launch {
             try {
-                me = api.me()
+                val response = api.me()
+                me = response
+                // E2-H1: persist the account binding for the
+                // per-account local stores (the field-sync
+                // queue namespaces its file by this id and
+                // stamps every entry with it). It rides the
+                // encrypted session store, so it shares the
+                // token's lifetime exactly.
+                if (response.user.id > 0) {
+                    secure.accountId = response.user.id
+                }
             } catch (e: Exception) {
                 // Flags stay off; the shell still builds.
             } finally {
@@ -210,9 +220,42 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             // state. (The seen-event memory survives on purpose:
             // see PushStore.seenEventIds.)
             pushStore.resetDeliveryState()
+            // E2 M-2: a forced sign-out wipes the same local
+            // account data a manual sign-out does — the 401
+            // path used to leave drafts and both queues
+            // behind for the next account on this phone.
+            wipeLocalAccountData()
             api.deviceToken = null
             signedIn = false
             locked = false
+        }
+    }
+
+    /**
+     * The ONE local wipe for session end (AUDIT-171 M-03,
+     * extended by E2-H1 / E2 M-2): form drafts, the queued
+     * offline mutations, EVERY field-sync queue file, and
+     * the shared/update cache files belong to the signed-in
+     * account — a different person signing in on this phone
+     * must not inherit any of them. Called by BOTH
+     * session-end paths: manual sign-out and the 401
+     * teardown. Before 1.7.36 the wipe lived only inside
+     * sign-out (the 401 path skipped it entirely — M-2)
+     * and no path wiped the field-sync queue (H-1). Local
+     * hygiene never blocks sign-out, so failures are
+     * swallowed here, once, for both callers.
+     */
+    private fun wipeLocalAccountData() {
+        try {
+            val app = getApplication<Application>()
+            val drafts = net.sentinelsafeguard.app.data.DraftStore(app)
+            drafts.listFormIds().forEach { drafts.clear(it) }
+            net.sentinelsafeguard.app.data.OfflineQueue(app).clear()
+            net.sentinelsafeguard.app.data.FieldSyncQueue.wipeAll(app)
+            java.io.File(app.cacheDir, "updates")
+                .listFiles()?.forEach { it.delete() }
+        } catch (ignored: Exception) {
+            // Local hygiene never blocks sign-out.
         }
     }
 
@@ -237,23 +280,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             // next sign-in's PushWorker run registers fresh —
             // the reset PushWorker's lifecycle has always assumed.
             pushStore.resetDeliveryState()
-            // AUDIT-171 M-03: the token was not the whole session.
-            // Form drafts, queued offline mutations and shared
-            // export files belong to the signed-in account too —
-            // a different person signing in on this phone must not
-            // inherit them. (Today the draft/queue stores are not
-            // yet wired into forms — AUDIT-171 B-08 — the wipe is
-            // written against their real APIs so it stays true
-            // when they are.)
-            try {
-                val drafts = net.sentinelsafeguard.app.data.DraftStore(getApplication())
-                drafts.listFormIds().forEach { drafts.clear(it) }
-                net.sentinelsafeguard.app.data.OfflineQueue(getApplication()).clear()
-                java.io.File(getApplication<Application>().cacheDir, "updates")
-                    .listFiles()?.forEach { it.delete() }
-            } catch (ignored: Exception) {
-                // Local hygiene never blocks sign-out.
-            }
+            // AUDIT-171 M-03 + E2-H1/M-2: the token was not
+            // the whole session — wipe every account-bound
+            // local store through the one shared wipe both
+            // session-end paths call.
+            wipeLocalAccountData()
             me = null
             meLoaded = false
             signedIn = false

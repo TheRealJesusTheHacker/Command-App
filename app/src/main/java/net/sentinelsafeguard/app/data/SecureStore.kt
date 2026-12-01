@@ -35,6 +35,28 @@ class SecureStore(context: Context) {
         get() = prefs.getString(KEY_DISPLAY_NAME, null)
         set(value) = putOrRemove(KEY_DISPLAY_NAME, value)
 
+    /**
+     * The signed-in account's server user id, learned from
+     * /api/app/me (AppViewModel.refreshMe persists it on
+     * every successful fetch). It binds the per-account
+     * local stores: the field-sync queue (E2-H1) namespaces
+     * its encrypted file by this id and stamps every entry
+     * with it. An identifier, not a credential — it lives
+     * here so it shares the session's lifetime exactly:
+     * clearAll() at sign-out or 401 takes it with the token.
+     */
+    var accountId: Int?
+        get() = prefs.getInt(KEY_ACCOUNT_ID, 0).takeIf { it > 0 }
+        set(value) {
+            prefs.edit().apply {
+                if (value == null || value <= 0) {
+                    remove(KEY_ACCOUNT_ID)
+                } else {
+                    putInt(KEY_ACCOUNT_ID, value)
+                }
+            }.apply()
+        }
+
     val isSignedIn: Boolean get() = !deviceToken.isNullOrBlank()
 
     /** Sign-out wipes every secret this store holds. */
@@ -52,5 +74,6 @@ class SecureStore(context: Context) {
         const val FILE_NAME = "sentinel_secure_store"
         private const val KEY_DEVICE_TOKEN = "device_token"
         private const val KEY_DISPLAY_NAME = "display_name"
+        private const val KEY_ACCOUNT_ID = "account_id"
     }
 }

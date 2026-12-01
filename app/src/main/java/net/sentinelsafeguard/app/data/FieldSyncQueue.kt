@@ -2,6 +2,8 @@ package net.sentinelsafeguard.app.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.security.crypto.EncryptedSharedPreferences
+import androidx.security.crypto.MasterKey
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -17,6 +19,7 @@ import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import net.sentinelsafeguard.app.data.api.SentinelApi
 import net.sentinelsafeguard.app.data.api.fieldSyncPush
+import net.sentinelsafeguard.app.util.Diagnostics
 
 /**
  * APP-PARITY-B3 (1.7.34): the client queue producer for the
@@ -50,6 +53,29 @@ import net.sentinelsafeguard.app.data.api.fieldSyncPush
  * queued for a later silent replay. Superseded and rejected
  * entries are KEPT on the phone with the server's own detail
  * until a person dismisses them — never silently dropped.
+ *
+ * E2-H1 (1.7.36): storage and binding. The 1.7.34/1.7.35
+ * queue lived in PLAINTEXT preferences and was wiped on
+ * neither sign-out nor the 401 path, so a second account on
+ * the same phone inherited the first account's queued writes
+ * and could flush them under its own token. Now:
+ * - the queue persists in EncryptedSharedPreferences (the
+ *   [SecureStore] pattern: Keystore MasterKey, AES256_GCM)
+ *   in a file namespaced per account — see
+ *   [FieldSyncLogic.fileNameFor];
+ * - every entry is stamped at enqueue with the account id
+ *   that created it ([FieldSyncEntry.accountId], persisted
+ *   by [SecureStore] from /api/app/me), and flush drops any
+ *   entry bound to a different account — a surviving entry
+ *   can never replay under another account's token;
+ * - both session-end paths wipe every queue file via
+ *   [FieldSyncQueue.wipeAll] (AppViewModel's shared wipe);
+ * - the legacy plaintext queue is DROPPED on sight, never
+ *   migrated: its entries belong to an unknown prior
+ *   session state, and attributing them to whichever
+ *   account signed in next would repeat the defect.
+ * Queue semantics — ordering, idempotency keys, receipt
+ * fates — are unchanged from 1.7.34.
  */
 
 enum class FieldSyncStatus { PENDING, SUPERSEDED, REJECTED }
@@ -62,6 +88,13 @@ data class FieldSyncEntry(
     val status: FieldSyncStatus = FieldSyncStatus.PENDING,
     val detail: String? = null,
     val serverRefId: Int? = null,
+    /** E2-H1: the /me user id of the account that queued
+     *  this entry, stamped by [FieldSyncQueue.enqueue].
+     *  0 = unbound (never written by 1.7.36+; a deserialized
+     *  entry with no recorded binding reads as 0 and flush
+     *  refuses it — fail-closed). Never sent to the server:
+     *  the sync-push body shape is unchanged. */
+    val accountId: Int = 0,
 )
 
 /** One receipt from POST /api/app/pipeline-field/sync-push. */
@@ -83,6 +116,47 @@ object FieldSyncLogic {
     /** The handler's kind vocabulary (B4G_SYNC_KINDS). */
     val KINDS: Set<String> =
         setOf("note", "checklist", "timer_start", "timer_stop", "photo")
+
+    /** E2-H1: every per-account queue file name starts with
+     *  this prefix — the session-end wipe recognizes queue
+     *  files by it, whichever account they belong to. */
+    const val FILE_PREFIX: String = "sentinel_field_sync_queue_"
+
+    /** E2-H1: the pre-1.7.36 PLAINTEXT queue file name. Kept
+     *  only so the legacy store can be found and dropped. */
+    const val LEGACY_FILE_NAME: String = "sentinel_field_sync_queue"
+
+    /**
+     * The encrypted queue file for [accountId]: the account
+     * namespace with a hashed suffix — the raw id never
+     * appears in the file name, and two accounts never share
+     * a file. Stable per account across runs.
+     */
+    fun fileNameFor(accountId: Int): String =
+        FILE_PREFIX + sha256Hex("field-sync-account:$accountId")
+            .substring(0, 16)
+
+    private fun sha256Hex(text: String): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(text.toByteArray(Charsets.UTF_8))
+        return digest.joinToString("") { "%02x".format(it) }
+    }
+
+    /** E2-H1: entries bound to [accountId] — the only entries
+     *  a flush under that account's session may send. */
+    fun flushableEntries(
+        entries: List<FieldSyncEntry>,
+        accountId: Int,
+    ): List<FieldSyncEntry> = entries.filter { it.accountId == accountId }
+
+    /** E2-H1: entries bound to any OTHER account (including
+     *  unbound, accountId 0). Flush drops these, with a
+     *  diagnostics note — they never replay under the
+     *  current session's token. */
+    fun foreignEntries(
+        entries: List<FieldSyncEntry>,
+        accountId: Int,
+    ): List<FieldSyncEntry> = entries.filter { it.accountId != accountId }
 
     /** A fresh idempotency key (the handler caps keys at 120). */
     fun newKey(): String = "fsq-" + java.util.UUID.randomUUID().toString()
@@ -191,6 +265,7 @@ object FieldSyncLogic {
         put("status", entry.status.name)
         entry.detail?.let { put("detail", it) }
         entry.serverRefId?.let { put("serverRefId", it) }
+        put("accountId", entry.accountId)
     }
 
     fun deserializeEntry(obj: JsonObject): FieldSyncEntry? {
@@ -210,6 +285,9 @@ object FieldSyncLogic {
             status = status,
             detail = (obj["detail"] as? JsonPrimitive)?.contentOrNull,
             serverRefId = (obj["serverRefId"] as? JsonPrimitive)?.intOrNull,
+            // No recorded binding reads as 0 (unbound) and
+            // flush refuses it — fail-closed (E2-H1).
+            accountId = (obj["accountId"] as? JsonPrimitive)?.intOrNull ?: 0,
         )
     }
 
@@ -235,16 +313,65 @@ data class FieldFlushReport(
 )
 
 /**
- * SharedPreferences-backed field sync queue — the same
- * one-JSON-array-under-one-key discipline as [OfflineQueue].
+ * Encrypted, per-account field sync queue (E2-H1) — the
+ * one-JSON-array-under-one-key discipline of [OfflineQueue],
+ * persisted through EncryptedSharedPreferences in a file
+ * namespaced by the signed-in account (see
+ * [FieldSyncLogic.fileNameFor]).
+ *
+ * The account binding rides [SecureStore]: AppViewModel
+ * persists the /me user id there at every successful /me,
+ * and it shares the session's lifetime exactly (the store
+ * is cleared at sign-out and at 401). While no account is
+ * bound — before the install's first successful /me — the
+ * queue fails closed: reads are empty, enqueues are dropped
+ * with a diagnostics note, flush sends nothing. An entry
+ * that cannot be attributed to the signed-in account is
+ * never stored at all; storing it unbound is the leak this
+ * release closes.
  */
 class FieldSyncQueue(context: Context) {
 
-    private val prefs: SharedPreferences =
-        context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
+    private val appContext: Context = context.applicationContext
+    private val secure = SecureStore(appContext)
 
-    fun entries(): List<FieldSyncEntry> =
-        FieldSyncLogic.deserializeEntries(prefs.getString(KEY_ENTRIES, null))
+    private var cachedPrefs: SharedPreferences? = null
+    private var cachedName: String? = null
+
+    init {
+        dropLegacyPlaintext(appContext)
+    }
+
+    /** The account this session is bound to, or null before
+     *  the install's first successful /me lands. */
+    private fun boundAccountId(): Int? = secure.accountId?.takeIf { it > 0 }
+
+    /** The current account's encrypted queue file, or null
+     *  while unbound. */
+    private fun prefs(): SharedPreferences? {
+        val accountId = boundAccountId() ?: return null
+        val name = FieldSyncLogic.fileNameFor(accountId)
+        val cached = cachedPrefs
+        if (cached != null && cachedName == name) return cached
+        val masterKey = MasterKey.Builder(appContext)
+            .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+            .build()
+        val created = EncryptedSharedPreferences.create(
+            appContext,
+            name,
+            masterKey,
+            EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+            EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
+        )
+        cachedPrefs = created
+        cachedName = name
+        return created
+    }
+
+    fun entries(): List<FieldSyncEntry> {
+        val prefs = prefs() ?: return emptyList()
+        return FieldSyncLogic.deserializeEntries(prefs.getString(KEY_ENTRIES, null))
+    }
 
     fun pending(): List<FieldSyncEntry> =
         entries().filter { it.status == FieldSyncStatus.PENDING }
@@ -253,7 +380,22 @@ class FieldSyncQueue(context: Context) {
         entries().filter { it.status != FieldSyncStatus.PENDING }
 
     fun enqueue(entry: FieldSyncEntry) {
-        saveAll(FieldSyncLogic.enqueue(entries(), entry))
+        val accountId = boundAccountId()
+        if (accountId == null) {
+            // Fail closed (E2-H1): an entry that cannot be
+            // bound to the signed-in account is never stored.
+            // The drop is noted, never silent.
+            Diagnostics.note(
+                "FieldSyncQueue.enqueue",
+                "dropped a ${entry.kind} action: no account bound yet",
+            )
+            return
+        }
+        saveAll(
+            FieldSyncLogic.enqueue(
+                entries(), entry.copy(accountId = accountId),
+            )
+        )
     }
 
     fun enqueue(
@@ -283,12 +425,14 @@ class FieldSyncQueue(context: Context) {
     }
 
     fun saveAll(entries: List<FieldSyncEntry>) {
+        val prefs = prefs() ?: return
         prefs.edit().putString(
             KEY_ENTRIES, FieldSyncLogic.serializeEntries(entries),
         ).apply()
     }
 
     fun clear() {
+        val prefs = prefs() ?: return
         prefs.edit().remove(KEY_ENTRIES).apply()
     }
 
@@ -300,8 +444,27 @@ class FieldSyncQueue(context: Context) {
      * their photo bytes, not for another push). A transport
      * failure propagates; entries already answered stay
      * answered.
+     *
+     * E2-H1: before the first batch, entries bound to a
+     * different account are dropped with a diagnostics note —
+     * defense in depth behind the per-account file and the
+     * session-end wipe, so a surviving entry can never replay
+     * under this session's token.
      */
     suspend fun flush(api: SentinelApi): FieldFlushReport {
+        val accountId = boundAccountId()
+            ?: return FieldFlushReport(
+                sent = 0, applied = 0, kept = 0, remaining = 0,
+            )
+        val foreign = FieldSyncLogic.foreignEntries(entries(), accountId)
+        if (foreign.isNotEmpty()) {
+            Diagnostics.note(
+                "FieldSyncQueue.flush",
+                "dropped ${foreign.size} queued action(s) bound to " +
+                    "another account",
+            )
+            saveAll(FieldSyncLogic.flushableEntries(entries(), accountId))
+        }
         var sent = 0
         var applied = 0
         while (true) {
@@ -329,7 +492,67 @@ class FieldSyncQueue(context: Context) {
     }
 
     companion object {
-        const val FILE_NAME = "sentinel_field_sync_queue"
+        /** The pre-1.7.36 plaintext file name (E2-H1). Kept
+         *  only so the legacy store can be found and dropped,
+         *  and so the session-end wipe can recognize it. */
+        const val LEGACY_FILE_NAME: String = FieldSyncLogic.LEGACY_FILE_NAME
+
         private const val KEY_ENTRIES = "entries"
+
+        /**
+         * E2-H1: the 1.7.34/1.7.35 queue lived in PLAINTEXT
+         * preferences under [LEGACY_FILE_NAME]. Its entries
+         * belong to an unknown prior session state, so they
+         * are DROPPED — never migrated into a named account's
+         * encrypted store. Runs on every queue construction;
+         * a no-op once the legacy file is gone.
+         */
+        fun dropLegacyPlaintext(context: Context) {
+            val app = context.applicationContext
+            runCatching {
+                val file = java.io.File(
+                    java.io.File(app.applicationInfo.dataDir, "shared_prefs"),
+                    "$LEGACY_FILE_NAME.xml",
+                )
+                if (!file.exists()) return@runCatching
+                val legacy = app.getSharedPreferences(
+                    LEGACY_FILE_NAME, Context.MODE_PRIVATE,
+                )
+                if (legacy.all.isNotEmpty()) {
+                    Diagnostics.note(
+                        "FieldSyncQueue",
+                        "dropped the legacy plaintext field-sync " +
+                            "queue (E2-H1)",
+                    )
+                }
+                legacy.edit().clear().apply()
+                app.deleteSharedPreferences(LEGACY_FILE_NAME)
+            }
+        }
+
+        /**
+         * E2-H1 / E2 M-2: removes EVERY field-sync queue file
+         * on the device — the legacy plaintext file and every
+         * per-account encrypted file, whichever accounts they
+         * belong to. Called by the session-end wipe in
+         * AppViewModel on BOTH sign-out paths, so no account's
+         * queued writes survive for the next account on this
+         * phone.
+         */
+        fun wipeAll(context: Context) {
+            val app = context.applicationContext
+            dropLegacyPlaintext(app)
+            runCatching {
+                val dir = java.io.File(
+                    app.applicationInfo.dataDir, "shared_prefs",
+                )
+                dir.listFiles()?.forEach { file ->
+                    val name = file.name.removeSuffix(".xml")
+                    if (name.startsWith(FieldSyncLogic.FILE_PREFIX)) {
+                        runCatching { app.deleteSharedPreferences(name) }
+                    }
+                }
+            }
+        }
     }
 }
