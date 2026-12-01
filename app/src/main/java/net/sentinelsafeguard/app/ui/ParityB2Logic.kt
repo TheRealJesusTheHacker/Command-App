@@ -212,7 +212,7 @@ object ParityB2Logic {
             val who = Phase3Logic.str(run, "userName")
             out += "Running now" to listOf(who, started)
                 .filter { it.isNotBlank() }.joinToString(" · ")
-                .ifBlank { "yes" }
+                .ifBlank { "Yes" }
         }
         val refused = Phase3Logic.str(payload, "rollupRefused")
         if (refused.isNotBlank()) {
@@ -515,7 +515,7 @@ object ParityB2Logic {
         val out = mutableListOf<Pair<String, String>>()
         Phase3Logic.str(payload, "message").takeIf { it.isNotBlank() }
             ?.let { out += "Result" to it }
-        out += "Match" to if (Phase3Logic.bool(payload, "match") == true) "yes" else "no"
+        out += "Match" to if (Phase3Logic.bool(payload, "match") == true) "Yes" else "No"
         Phase3Logic.str(payload, "storedHash").takeIf { it.isNotBlank() }
             ?.let { out += "Stored hash" to it }
         Phase3Logic.str(payload, "recomputedHash").takeIf { it.isNotBlank() }

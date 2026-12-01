@@ -753,7 +753,9 @@ class ParityB2Test {
                 """"recomputedHash":"abc","message":"Snapshot and signature hashes verify."}""",
         )
         val lines = ParityB2Logic.verifyLines(verify).toMap()
-        assertEquals("yes", lines["Match"])
+        // POLISH-1735 (1.7.35) re-pin: the Match line speaks the
+        // app's Yes/No DetailLine voice (was lowercase "yes").
+        assertEquals("Yes", lines["Match"])
         assertEquals("Snapshot and signature hashes verify.", lines["Result"])
     }
 

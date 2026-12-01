@@ -399,7 +399,7 @@
     <!-- APP-PARITY-B1 (1.7.32): Partners (contract §1.1). -->
     <string name="partners_empty_title">No partners yet</string>
     <string name="partners_empty_body">Partners appear here once the first partner record exists — partners are added from Sentinel Command on the web.</string>
-    <string name="partners_back">← Back</string>
+    <string name="partners_back">Back</string>
     <string name="partners_not_partner_title">Not a partner</string>
     <string name="partners_not_partner_body">That record isn\'t a partner — partners live in their own section, apart from Clients.</string>
     <string name="partners_call">Call</string>
@@ -476,6 +476,7 @@
     <string name="svcplans_evaluate">Evaluate due plans</string>
     <string name="svcplans_live_label">Live — due periods create real tickets</string>
     <string name="svcplans_live_confirm_title">Change this plan\'s live state?</string>
+    <string name="svcplans_live_confirm_button">Change live state</string>
     <string name="svcplans_live_confirm_body">Plans are live by default: while a plan is live, evaluating a due period creates a real ticket. A dry-run plan only records drafts for review.</string>
     <string name="svcplans_drafts_title">Plan drafts</string>
     <string name="svcplans_drafts_empty">No drafts waiting.</string>
@@ -516,7 +517,6 @@
     <string name="timeline_more">Show more</string>
     <string name="networks_title">Networks</string>
     <string name="networks_empty">No network entries yet.</string>
-    <string name="networks_new">Add network</string>
     <string name="networks_edit">Edit network</string>
     <string name="networks_location_label">Location</string>
     <string name="networks_subnet_label">Subnet (CIDR, e.g. 192.168.1.0/24)</string>
@@ -530,7 +530,6 @@
     <string name="networks_delete_title">Remove this network entry?</string>
     <string name="licenses_title">Licenses</string>
     <string name="licenses_empty">No licenses on file.</string>
-    <string name="licenses_new">Add license</string>
     <string name="licenses_edit">Edit license</string>
     <string name="licenses_product_label">Product</string>
     <string name="licenses_vendor_label">Vendor</string>
@@ -544,7 +543,6 @@
     <string name="licenses_delete_title">Remove this license?</string>
     <string name="warranties_title">Warranties</string>
     <string name="warranties_empty">No warranties on file.</string>
-    <string name="warranties_new">Add warranty</string>
     <string name="warranties_edit">Edit warranty</string>
     <string name="warranties_asset_label">Asset ID</string>
     <string name="warranties_provider_label">Provider</string>
@@ -661,6 +659,21 @@
     <string name="b3_wizard_submit_title">Submit the wizard?</string>
     <string name="b3_wizard_submit_body">Submitting sends your onboarding to Sentinel Safeguard for review. It can\'t be edited while the review is pending.</string>
     <string name="b3_wizard_business">Business</string>
+    <string name="b3_wizard_legal_name_label">Legal name</string>
+    <string name="b3_wizard_dba_label">DBA / company</string>
+    <string name="b3_wizard_type_label">Type</string>
+    <string name="b3_wizard_industry_label">Industry</string>
+    <string name="b3_wizard_contact_name_label">Contact name</string>
+    <string name="b3_wizard_contact_title_label">Contact title</string>
+    <string name="b3_wizard_email_label">Email</string>
+    <string name="b3_wizard_phone_label">Phone</string>
+    <string name="b3_wizard_street_label">Street</string>
+    <string name="b3_wizard_city_label">City</string>
+    <string name="b3_wizard_state_label">State</string>
+    <string name="b3_wizard_zip_label">ZIP</string>
+    <string name="b3_wizard_name_label">Name</string>
+    <string name="b3_wizard_title_label">Title</string>
+    <string name="b3_wizard_identifier_label">Identifier</string>
     <string name="b3_wizard_contacts">Contacts</string>
     <string name="b3_wizard_contact_n">Contact %1$d</string>
     <string name="b3_wizard_add_contact">Add contact</string>

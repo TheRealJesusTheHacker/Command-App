@@ -41,6 +41,29 @@ object ParityB3Logic {
     fun defconBandVisible(payload: JsonObject?): Boolean =
         defconSide(payload, "cyber") != null || defconSide(payload, "geo") != null
 
+    /**
+     * POLISH-1735 (1.7.35): the band's computed-at line in the
+     * app's ONE date format ("yyyy-MM-dd HH:mm", the
+     * formatEpochMs pattern) — the feed's raw ISO stamp
+     * ("2026-11-30T00:00:00Z") never renders verbatim on
+     * Today. A stamp that does not parse passes through
+     * untouched: the feed's own text, never an invented one.
+     */
+    fun defconComputedLabel(iso: String): String {
+        if (iso.isBlank()) return iso
+        val instant = try {
+            java.time.Instant.parse(iso)
+        } catch (e: Exception) {
+            try {
+                java.time.OffsetDateTime.parse(iso).toInstant()
+            } catch (e2: Exception) {
+                null
+            }
+        } ?: return iso
+        return java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US)
+            .format(java.util.Date(instant.toEpochMilli()))
+    }
+
     // ---------- §3.8 Automations ----------
 
     /** The dismiss kind for a draft-queue array key, in the

@@ -932,7 +932,8 @@ private fun AdminCfAccess(viewModel: AppViewModel) {
     ) { data, reload ->
         DetailLine(
             stringResource(R.string.b3_cf_configured),
-            if (Phase3Logic.bool(data, "configured") == true) "yes" else "no",
+            // POLISH-1735 (1.7.35): the app's Yes/No DetailLine voice.
+            if (Phase3Logic.bool(data, "configured") == true) "Yes" else "No",
         )
         DetailLine(
             stringResource(R.string.b3_cf_account),

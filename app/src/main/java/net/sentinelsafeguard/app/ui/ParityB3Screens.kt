@@ -118,10 +118,9 @@ fun PortalMyScreen(viewModel: AppViewModel, nav: NavController) {
                 )
                 Phase3Logic.arr(data, "retainers").forEach { retainer ->
                     Phase3Logic.arr(retainer, "entries").forEach { entry ->
-                        Text(
-                            Phase8bLogic.rowTitle(entry),
-                            color = SentinelMuted,
-                            style = MaterialTheme.typography.bodySmall,
+                        ItemRow(
+                            title = Phase8bLogic.rowTitle(entry),
+                            subtitle = Phase8bLogic.rowMeta(entry).ifBlank { null },
                         )
                     }
                     Phase3Logic.dbl(retainer, "balanceHours")?.let { hours ->
@@ -304,8 +303,6 @@ private fun BookingCard(viewModel: AppViewModel) {
                 }
             }
         }
-        if (notice != null) Text(notice!!)
-        ActionErrorText(error)
     }
 
     AsyncCard(
@@ -522,13 +519,27 @@ private fun WizardStepForms(
     onSave: (Int, JsonObject) -> Unit,
 ) {
     val business = payload?.let { Phase3Logic.obj(it, "business") }
+    // POLISH-1735 (1.7.35): fields carry human labels — the raw
+    // payload keys ("legalName", "dba", …) never render as form
+    // labels. The keys themselves (and the save payload) are
+    // untouched; labels preserve the label-driven field-kind
+    // inferences (name/email/phone) TextFieldRow relies on.
     val bizFields = listOf(
-        "legalName", "dba", "type", "industry", "contactName",
-        "contactTitle", "email", "phone", "street", "city",
-        "state", "zip",
+        "legalName" to R.string.b3_wizard_legal_name_label,
+        "dba" to R.string.b3_wizard_dba_label,
+        "type" to R.string.b3_wizard_type_label,
+        "industry" to R.string.b3_wizard_industry_label,
+        "contactName" to R.string.b3_wizard_contact_name_label,
+        "contactTitle" to R.string.b3_wizard_contact_title_label,
+        "email" to R.string.b3_wizard_email_label,
+        "phone" to R.string.b3_wizard_phone_label,
+        "street" to R.string.b3_wizard_street_label,
+        "city" to R.string.b3_wizard_city_label,
+        "state" to R.string.b3_wizard_state_label,
+        "zip" to R.string.b3_wizard_zip_label,
     )
     val bizState = remember(payload) {
-        bizFields.map { field ->
+        bizFields.map { (field, _) ->
             mutableStateOf(business?.let { Phase3Logic.str(it, field) } ?: "")
         }
     }
@@ -536,13 +547,13 @@ private fun WizardStepForms(
         stringResource(R.string.b3_wizard_business),
         style = MaterialTheme.typography.titleSmall,
     )
-    bizFields.forEachIndexed { i, field ->
-        TextFieldRow(field, bizState[i].value, { bizState[i].value = it })
+    bizFields.forEachIndexed { i, (_, labelRes) ->
+        TextFieldRow(stringResource(labelRes), bizState[i].value, { bizState[i].value = it })
     }
     Button(onClick = {
         onSave(0, buildJsonObject {
             put("business", buildJsonObject {
-                bizFields.forEachIndexed { i, field ->
+                bizFields.forEachIndexed { i, (field, _) ->
                     put(field, bizState[i].value)
                 }
             })
@@ -569,8 +580,11 @@ private fun WizardStepForms(
             stringResource(R.string.b3_wizard_contact_n, ri + 1),
             color = SentinelMuted, style = MaterialTheme.typography.bodySmall,
         )
-        listOf("name", "title", "email", "phone").forEachIndexed { fi, field ->
-            TextFieldRow(field, row[fi].value, { row[fi].value = it })
+        listOf(
+            R.string.b3_wizard_name_label, R.string.b3_wizard_title_label,
+            R.string.b3_wizard_email_label, R.string.b3_wizard_phone_label,
+        ).forEachIndexed { fi, labelRes ->
+            TextFieldRow(stringResource(labelRes), row[fi].value, { row[fi].value = it })
         }
     }
     Row {
@@ -615,8 +629,11 @@ private fun WizardStepForms(
             stringResource(R.string.b3_wizard_asset_n, ri + 1),
             color = SentinelMuted, style = MaterialTheme.typography.bodySmall,
         )
-        listOf("name", "type", "identifier").forEachIndexed { fi, field ->
-            TextFieldRow(field, row[fi].value, { row[fi].value = it })
+        listOf(
+            R.string.b3_wizard_name_label, R.string.b3_wizard_type_label,
+            R.string.b3_wizard_identifier_label,
+        ).forEachIndexed { fi, labelRes ->
+            TextFieldRow(stringResource(labelRes), row[fi].value, { row[fi].value = it })
         }
     }
     Row {
@@ -1003,7 +1020,7 @@ fun DefconBand(payload: JsonObject?) {
                     Row {
                         if (side.computedAt.isNotBlank()) {
                             Text(
-                                side.computedAt,
+                                ParityB3Logic.defconComputedLabel(side.computedAt),
                                 color = SentinelMuted,
                                 style = MaterialTheme.typography.bodySmall,
                             )
@@ -1077,16 +1094,9 @@ fun AutomationConfigForm(
     TextFieldRow(stringResource(R.string.b3_auto_timer), timer, { timer = it })
     TextFieldRow(stringResource(R.string.b3_auto_kb), kb, { kb = it })
     TextFieldRow(stringResource(R.string.b3_auto_renewal), renewal, { renewal = it })
-    Row {
-        Text(
-            stringResource(R.string.b3_auto_enabled),
-            modifier = Modifier.weight(1f),
-        )
-        androidx.compose.material3.Switch(
-            checked = enabled == true,
-            onCheckedChange = { enabled = it },
-        )
-    }
+    // POLISH-1735 (1.7.35): the shared SwitchRow — the same
+    // switch control the settings surfaces use.
+    SwitchRow(stringResource(R.string.b3_auto_enabled), enabled == true) { enabled = it }
     Button(onClick = {
         val body = ParityB3Logic.automationConfigBody(
             expiry, stale, timer, kb, renewal, enabled,

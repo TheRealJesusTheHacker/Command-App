@@ -10,7 +10,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -152,20 +151,14 @@ fun ServicePlansScreen(viewModel: AppViewModel, nav: NavController) {
                                 Phase3Logic.str(p, "nextDueDate").ifBlank { null },
                             )
                             if (isOwner) {
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    Text(
-                                        stringResource(R.string.svcplans_live_label),
-                                        modifier = Modifier.padding(top = 12.dp),
-                                    )
-                                    Switch(
-                                        checked = Phase3Logic.bool(p, "live") == true,
-                                        onCheckedChange = { want ->
-                                            confirmLive = p to want
-                                        },
-                                    )
-                                }
+                                // POLISH-1735 (1.7.35): the shared
+                                // SwitchRow, like every other
+                                // settings switch in the app. The
+                                // gate still opens before any call.
+                                SwitchRow(
+                                    stringResource(R.string.svcplans_live_label),
+                                    Phase3Logic.bool(p, "live") == true,
+                                ) { want -> confirmLive = p to want }
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(onClick = { startEdit(p) }) {
@@ -247,13 +240,11 @@ fun ServicePlansScreen(viewModel: AppViewModel, nav: NavController) {
                                 stringResource(R.string.svcplans_start_label),
                                 startDate, { startDate = it },
                             )
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(
-                                    stringResource(R.string.svcplans_active_label),
-                                    modifier = Modifier.padding(top = 12.dp),
-                                )
-                                Switch(checked = active, onCheckedChange = { active = it })
-                            }
+                            // POLISH-1735 (1.7.35): the shared
+                            // SwitchRow, like every other switch.
+                            SwitchRow(
+                                stringResource(R.string.svcplans_active_label), active,
+                            ) { active = it }
                             ActionErrorText(error)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Button(onClick = {
@@ -311,7 +302,7 @@ fun ServicePlansScreen(viewModel: AppViewModel, nav: NavController) {
         ConfirmGate(
             stringResource(R.string.svcplans_live_confirm_title),
             stringResource(R.string.svcplans_live_confirm_body),
-            stringResource(R.string.svcplans_live_label),
+            stringResource(R.string.svcplans_live_confirm_button),
             onDismiss = { confirmLive = null },
             onConfirm = {
                 confirmLive = null

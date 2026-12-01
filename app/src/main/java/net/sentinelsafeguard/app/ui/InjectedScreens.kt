@@ -703,8 +703,18 @@ private fun PipelineFieldScreen(viewModel: AppViewModel) {
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Text(
-                        listOf(entry.status.name, entry.detail ?: "")
-                            .filter { it.isNotBlank() }.joinToString(" · "),
+                        listOf(
+                            // POLISH-1735 (1.7.35): the card's own
+                            // words, not the raw enum name.
+                            when (entry.status) {
+                                net.sentinelsafeguard.app.data.FieldSyncStatus.SUPERSEDED ->
+                                    stringResource(R.string.b3_fieldsync_superseded)
+                                net.sentinelsafeguard.app.data.FieldSyncStatus.REJECTED ->
+                                    stringResource(R.string.b3_fieldsync_rejected)
+                                else -> entry.status.name
+                            },
+                            entry.detail ?: "",
+                        ).filter { it.isNotBlank() }.joinToString(" · "),
                         color = SentinelMuted,
                         style = MaterialTheme.typography.bodySmall,
                     )
@@ -773,9 +783,15 @@ private fun PipelineFieldScreen(viewModel: AppViewModel) {
                 (Phase3Logic.int(totals, "rejected") ?: 0).toString(),
             )
         }
-        val lastSync = Phase3Logic.str(data, "lastSyncAt")
-        if (lastSync.isNotBlank() && lastSync != "null") {
-            DetailLine(stringResource(R.string.b3_fieldsync_last), lastSync)
+        // POLISH-1735 (1.7.35): lastSyncAt is epoch milliseconds
+        // on the wire — render it in the app's one date format,
+        // never as a raw 13-digit number.
+        val lastSyncMs = Phase3Logic.long(data, "lastSyncAt") ?: 0L
+        if (lastSyncMs > 0L) {
+            DetailLine(
+                stringResource(R.string.b3_fieldsync_last),
+                formatEpochMs(lastSyncMs),
+            )
         }
         Phase3Logic.arr(data, "receipts").forEach { receipt ->
             Text(
@@ -787,9 +803,18 @@ private fun PipelineFieldScreen(viewModel: AppViewModel) {
             )
             Text(
                 listOfNotNull(
-                    Phase3Logic.str(receipt, "status").ifBlank { null },
+                    // POLISH-1735 (1.7.35): the receipt's status in
+                    // the card's own words, its sync time in the
+                    // app's one date format.
+                    when (Phase3Logic.str(receipt, "status")) {
+                        "applied" -> stringResource(R.string.b3_fieldsync_applied)
+                        "superseded" -> stringResource(R.string.b3_fieldsync_superseded)
+                        "rejected" -> stringResource(R.string.b3_fieldsync_rejected)
+                        else -> Phase3Logic.str(receipt, "status").ifBlank { null }
+                    },
                     Phase3Logic.str(receipt, "detail").ifBlank { null },
-                    Phase3Logic.str(receipt, "syncedAt").ifBlank { null },
+                    (Phase3Logic.long(receipt, "syncedAt") ?: 0L)
+                        .takeIf { it > 0L }?.let { formatEpochMs(it) },
                 ).joinToString(" · "),
                 color = SentinelMuted,
                 style = MaterialTheme.typography.bodySmall,

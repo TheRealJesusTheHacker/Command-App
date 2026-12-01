@@ -537,10 +537,13 @@ fun TodayPanels(viewModel: AppViewModel, nav: NavController) {
                 CountLine("Runaway timers", auto.obj("runawayTimers")?.totalOf() ?: 0)
                 CountLine("Device alerts", auto.int("deviceAlerts") ?: 0)
                 CountLine("Ticket drafts", auto.int("ticketDrafts") ?: 0)
-                CountLine("Postmortems", auto.int("postmortems") ?: 0)
+                // POLISH-1735 (1.7.35): draft kinds in the same
+                // order the draft sections below (and the "Needs
+                // your tap" summary) present them.
                 CountLine("Review drafts", auto.int("reviewDrafts") ?: 0)
-                CountLine("KB review", auto.int("kbReview") ?: 0)
+                CountLine("Postmortems", auto.int("postmortems") ?: 0)
                 CountLine("Lead packets", auto.int("leadPackets") ?: 0)
+                CountLine("KB review", auto.int("kbReview") ?: 0)
             }
             Spacer(Modifier.height(8.dp))
             Button(onClick = {

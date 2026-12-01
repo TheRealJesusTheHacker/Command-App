@@ -810,8 +810,8 @@ android {
         // notes with per-action idempotency keys + receipts.
         // versionCode 152 steps over 151 so it upgrades in
         // place.
-        versionCode = 152
-        versionName = "1.7.34"
+        versionCode = 153
+        versionName = "1.7.35"
 
         buildConfigField("String", "API_BASE_URL", "\"https://command.sentinelsafeguard.net\"")
         // The CF Access values are deliberately NOT build config
