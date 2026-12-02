@@ -82,6 +82,22 @@ object R {
         const val ic_nav_today: Int = 1073
         const val ic_nav_verified: Int = 1074
         const val ic_stat_glyph: Int = 1075
+        // Added 2026-12-02 (Desktop 1.1.0): the phone parity
+        // batches grew MirrorNav's table past this shim; the
+        // desktop module had not been rebuilt since. Same
+        // opaque-id doctrine as every entry above.
+        const val ic_nav_dev: Int = 1076
+        const val ic_nav_grievance: Int = 1077
+        const val ic_nav_grievancequeue: Int = 1078
+        const val ic_nav_onboarding: Int = 1079
+        const val ic_nav_partners: Int = 1080
+        const val ic_nav_portal_bookings: Int = 1081
+        const val ic_nav_portal_my: Int = 1082
+        const val ic_nav_portal_secrets: Int = 1083
+        const val ic_nav_social: Int = 1084
+        const val ic_nav_stripefin: Int = 1085
+        const val ic_nav_subjobs: Int = 1086
+        const val ic_nav_svcplans: Int = 1087
         const val sentinel_logo: Int = 90001
     }
     object string {

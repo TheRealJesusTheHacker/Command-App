@@ -37,6 +37,10 @@ import kotlin.math.sinh
 import kotlin.math.tan
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import net.sentinelsafeguard.app.ui.theme.SentinelBlack
+import net.sentinelsafeguard.app.ui.theme.SentinelGreen
+import net.sentinelsafeguard.app.ui.theme.SentinelSurfaceLow
+import net.sentinelsafeguard.app.ui.theme.SentinelText
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.jetbrains.skia.Image as SkiaImage
@@ -132,7 +136,7 @@ fun TileMap(
         tiles = loaded
     }
 
-    Box(modifier.fillMaxWidth().height(420.dp).background(Color(0xFF0B1512))) {
+    Box(modifier.fillMaxWidth().height(420.dp).background(SentinelSurfaceLow)) {
         Canvas(
             Modifier.fillMaxWidth().height(420.dp)
                 .pointerInput(zoom) {
@@ -160,9 +164,9 @@ fun TileMap(
                 val px = (lonToWorldX(m.lon, zoom) - originX).toFloat()
                 val py = (latToWorldY(m.lat, zoom) - originY).toFloat()
                 if (px in -20f..size.width + 20f && py in -20f..size.height + 20f) {
-                    drawCircle(Color(0xFF2EE6A8), radius = 14f, center = Offset(px, py), alpha = 0.35f)
-                    drawCircle(Color(0xFF2EE6A8), radius = 6f, center = Offset(px, py))
-                    drawCircle(Color(0xFF06231A), radius = 2.5f, center = Offset(px, py))
+                    drawCircle(SentinelGreen, radius = 14f, center = Offset(px, py), alpha = 0.35f)
+                    drawCircle(SentinelGreen, radius = 6f, center = Offset(px, py))
+                    drawCircle(SentinelBlack, radius = 2.5f, center = Offset(px, py))
                 }
             }
         }
@@ -174,7 +178,7 @@ fun TileMap(
             "© OpenStreetMap contributors — desktop tile map (pan: drag, zoom: buttons). " +
                 "${markers.size} marker(s) from the live payload.",
             Modifier.padding(start = 8.dp, top = 380.dp),
-            color = Color.White, style = MaterialTheme.typography.labelSmall,
+            color = SentinelText, style = MaterialTheme.typography.labelSmall,
         )
     }
 }
