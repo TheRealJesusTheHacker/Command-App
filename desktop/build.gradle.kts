@@ -8,7 +8,13 @@ plugins {
 }
 
 // ---------------------------------------------------------------------------
-// Command App Desktop 1.0.1 — Compose Multiplatform port (desktop
+// Command App Desktop 1.1.0 — the visual-parity release (2026-12-02):
+// the desktop UI adopts the phone's Emerald Depth design system
+// wholesale (ui/theme port in src/main/kotlin), the frame becomes
+// the phone's drawer language, and the update standard lands
+// (in-app check against the site versions feed). Carries the
+// 1.0.2 ProGuard keeps fix (JNA + coroutines) verbatim.
+// Originally: Compose Multiplatform port (desktop
 // port #3, 2026-11-13), following the Academy/Mail proven pattern:
 // a standalone build compiling SHARED sources directly from
 // ../app/src/main/java. For Command the shared layer is the whole
@@ -53,6 +59,10 @@ val sharedSources = listOf(
     "ui/InteractionLogic.kt",
     "ui/MirrorLogic.kt",
     "ui/MirrorNav.kt",
+    // Desktop 1.1.0: MirrorNav now consults GrievanceLogic
+    // (queueVisible) — pure JVM (java.time + models only),
+    // so it joins the shared set like every other *Logic.
+    "ui/GrievanceLogic.kt",
     "ui/OsintLogic.kt",
     "ui/Phase3Logic.kt",
     "ui/Phase4Logic.kt",
@@ -111,7 +121,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Deb, TargetFormat.Exe)
             packageName = "command-app"
-            packageVersion = "1.0.1"
+            packageVersion = "1.1.0"
             description = "Command App — desktop client for Sentinel Command, from Sentinel Safeguard"
             vendor = "Sentinel Safeguard LLC"
             linux {
